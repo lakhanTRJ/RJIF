@@ -1,0 +1,1 @@
+(function(){var q=window.matchMedia('(max-width:700px), (pointer:coarse) and (max-width:900px)');function set(){document.documentElement.classList.toggle('phone',q.matches);}set();q.addEventListener&&q.addEventListener('change',set);})();

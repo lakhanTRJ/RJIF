@@ -17,6 +17,7 @@ import { archiveUnpaidDuplicate, archiveUnpaidEntry, assertGatewayUnpaid } from 
 import { registrationWorkbook } from '../registrationExports.js';
 import { speakerText } from '../../../client/src/speakerText.js';
 import { mountAwardInvitationAdmin } from '../awardInvitations.js';
+import { mountServiceProviderAdmin } from '../serviceProviders.js';
 import {
   issueCsrf,
   requireAdmin,
@@ -353,6 +354,7 @@ adminRouter.post(
 );
 
 mountAwardInvitationAdmin(adminRouter, requireAdministrator, requireCsrf);
+mountServiceProviderAdmin(adminRouter, requireAdministrator, requireCsrf);
 
 const orderPaymentStatuses = ['pending', 'payment_created', 'paid', 'failed', 'cancelled', 'refunded'];
 

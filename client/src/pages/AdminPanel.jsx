@@ -19,6 +19,7 @@ import RegistrationPasses from '../components/admin/RegistrationPasses.jsx';
 import RichTextEditor from '../components/admin/RichTextEditor.jsx';
 import TeamAccounts from '../components/admin/TeamAccounts.jsx';
 import ManualAwardForm from '../components/admin/ManualAwardForm.jsx';
+import ServiceProviders from '../components/admin/ServiceProviders.jsx';
 import MagazineSubscribers from '../components/admin/MagazineSubscribers.jsx';
 import ExcelDownload from '../components/admin/ExcelDownload.jsx';
 import DeleteUnpaidDuplicate from '../components/admin/DeleteUnpaidDuplicate.jsx';
@@ -426,6 +427,7 @@ export default function AdminPanel() {
         {section === 'check-in' && <AdminCheckIn />}
         {section === 'team-accounts' && role === 'administrator' && <TeamAccounts />}
         {section === 'magazine-subscribers' && role === 'administrator' && <MagazineSubscribers />}
+        {section === 'service-providers' && role === 'administrator' && <ServiceProviders />}
         {section === 'registrations' && (
           <section>
             {role === 'administrator' && <ExcelDownload kind="registrations" notify={notify} />}

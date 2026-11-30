@@ -25,6 +25,7 @@ export const adminRouteGroups = [
     label: 'Sales & enquiries',
     items: [
       ['passes', 'Passes & fees', 'Prices, capacity and complimentary links'],
+      ['service-providers', 'Service providers', 'Booth bookings, payments and exhibitor files'],
       ['submissions', 'Enquiries', 'Website form submissions'],
     ],
   },

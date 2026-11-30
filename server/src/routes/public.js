@@ -15,6 +15,7 @@ import {
 } from '../subscriberCompanies.js';
 import { awardPricing } from '../../../client/src/awardPricing.js';
 import { speakerEditions } from '../speakerEditions.js';
+import { mountServiceProviderPublic, finalizeServicePayment } from '../serviceProviders.js';
 import { lockAwardInvitation, mountAwardInvitationPublic } from '../awardInvitations.js';
 import {
   getPassByToken,
@@ -30,6 +31,7 @@ import {
 } from '../passService.js';
 
 export const publicRouter = Router();
+mountServiceProviderPublic(publicRouter);
 mountAwardInvitationPublic(publicRouter);
 publicRouter.use(
   '/subscriber-verification',
@@ -514,10 +516,13 @@ publicRouter.post('/payments/razorpay/webhook', async (req, res, next) => {
       const order = (
         await query('SELECT * FROM commerce_orders WHERE provider_order_id=? LIMIT 1', [payment.order_id])
       )[0];
-      if (!order) throw new Error('Payment order was not found');
-      if (razorpayForOrder(order, config).keyId !== account.keyId)
-        throw new Error('Webhook account does not match the registration account');
-      await finalizePaidOrder(order, payment);
+      if (!order) {
+        await finalizeServicePayment(payment.order_id, payment, account);
+      } else {
+        if (razorpayForOrder(order, config).keyId !== account.keyId)
+          throw new Error('Webhook account does not match the registration account');
+        await finalizePaidOrder(order, payment);
+      }
     }
     await query(
       "UPDATE payment_events SET processing_status='processed',processed_at=NOW(),last_error=NULL WHERE provider_event_id=?",

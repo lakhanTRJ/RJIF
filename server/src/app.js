@@ -96,10 +96,10 @@ export function createApp() {
   app.get('/api/ready', async (req, res) => {
     try {
       const [rows] = await pool.query(
-        "SELECT id FROM schema_migrations WHERE id IN ('021_razorpay_account_binding.sql','024_award_invitations.sql','025_speaker_event_year.sql')",
+        "SELECT id FROM schema_migrations WHERE id IN ('021_razorpay_account_binding.sql','024_award_invitations.sql','025_speaker_event_year.sql','026_service_providers.sql','027_service_submission_optional_fields.sql','028_service_booth_details.sql','029_service_booth_fields.sql')",
       );
       await fs.access(path.resolve(config.uploadDir));
-      if (rows.length !== 3) throw new Error('Database migrations are incomplete');
+      if (rows.length !== 7) throw new Error('Database migrations are incomplete');
       res.json({ status: 'ready' });
     } catch (error) {
       console.error(JSON.stringify({ level: 'error', type: 'readiness', message: error.message }));
@@ -110,6 +110,14 @@ export function createApp() {
   app.use('/api/admin', adminRouter);
   app.use('/media', express.static(path.resolve(config.uploadDir), { maxAge: '7d', immutable: false }));
   app.use('/assets', express.static(path.join(clientDist, 'assets'), { maxAge: '1y', immutable: true }));
+  app.use(
+    '/service-provider',
+    (req, res, next) => {
+      res.set('X-Robots-Tag', 'noindex, nofollow');
+      next();
+    },
+    express.static(path.join(clientDist, 'service-provider'), { index: 'index.html', maxAge: 0 }),
+  );
   app.get(['/favicon.png', '/favicon.ico'], (req, res) => res.sendFile('favicon.png', { root: clientDist }));
   app.use(
     '/reference',

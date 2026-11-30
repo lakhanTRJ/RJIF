@@ -1,0 +1,242 @@
+[
+  {
+    "code": "BR-1",
+    "tier": "green",
+    "name": "Inverness",
+    "status": "booked"
+  },
+  {
+    "code": "BR-2",
+    "tier": "green",
+    "name": "IRYS",
+    "status": "booked"
+  },
+  {
+    "code": "BR-3",
+    "tier": "green",
+    "name": "",
+    "status": "available"
+  },
+  {
+    "code": "BR-4",
+    "tier": "green",
+    "name": "",
+    "status": "available"
+  },
+  {
+    "code": "BR-5",
+    "tier": "blue",
+    "name": "Tanika Tech",
+    "status": "booked"
+  },
+  {
+    "code": "BR-6",
+    "tier": "blue",
+    "name": "Jewel Casa",
+    "status": "booked"
+  },
+  {
+    "code": "BR-7",
+    "tier": "blue",
+    "name": "",
+    "status": "available"
+  },
+  {
+    "code": "BR-8",
+    "tier": "blue",
+    "name": "",
+    "status": "available"
+  },
+  {
+    "code": "BR-9",
+    "tier": "blue",
+    "name": "Aczet",
+    "status": "booked"
+  },
+  {
+    "code": "BR-10",
+    "tier": "blue",
+    "name": "",
+    "status": "available"
+  },
+  {
+    "code": "BR-11",
+    "tier": "blue",
+    "name": "IIG",
+    "status": "booked"
+  },
+  {
+    "code": "BR-12",
+    "tier": "blue",
+    "name": "Ashlyn",
+    "status": "booked"
+  },
+  {
+    "code": "BR-13",
+    "tier": "green",
+    "name": "",
+    "status": "available"
+  },
+  {
+    "code": "BR-14",
+    "tier": "green",
+    "name": "Alpha ERP",
+    "status": "booked"
+  },
+  {
+    "code": "BR-15",
+    "tier": "green",
+    "name": "",
+    "status": "available"
+  },
+  {
+    "code": "BR-16",
+    "tier": "green",
+    "name": "Studex",
+    "status": "booked"
+  },
+  {
+    "code": "BR-17",
+    "tier": "blue",
+    "name": "V-Designs",
+    "status": "booked"
+  },
+  {
+    "code": "BR-18",
+    "tier": "blue",
+    "name": "Casadevall",
+    "status": "booked"
+  },
+  {
+    "code": "BR-19",
+    "tier": "blue",
+    "name": "Casadevall",
+    "status": "booked"
+  },
+  {
+    "code": "BR-20",
+    "tier": "blue",
+    "name": "",
+    "status": "available"
+  },
+  {
+    "code": "BR-21",
+    "tier": "blue",
+    "name": "",
+    "status": "available"
+  },
+  {
+    "code": "BR-22",
+    "tier": "blue",
+    "name": "",
+    "status": "available"
+  },
+  {
+    "code": "BR-23",
+    "tier": "blue",
+    "name": "Atmosphere",
+    "status": "booked"
+  },
+  {
+    "code": "BR-24",
+    "tier": "blue",
+    "name": "Atmosphere",
+    "status": "booked"
+  },
+  {
+    "code": "BR-25",
+    "tier": "blue",
+    "name": "",
+    "status": "available"
+  },
+  {
+    "code": "BR-26",
+    "tier": "blue",
+    "name": "",
+    "status": "available"
+  },
+  {
+    "code": "BR-27",
+    "tier": "blue",
+    "name": "",
+    "status": "available"
+  },
+  {
+    "code": "BR-28",
+    "tier": "blue",
+    "name": "Swakrit Design",
+    "status": "booked"
+  },
+  {
+    "code": "BR-29",
+    "tier": "blue",
+    "name": "Swakrit Design",
+    "status": "booked"
+  },
+  {
+    "code": "BR-30",
+    "tier": "blue",
+    "name": "V-Designs",
+    "status": "booked"
+  },
+  {
+    "code": "PF-1",
+    "tier": "purple",
+    "name": "",
+    "status": "sponsor"
+  },
+  {
+    "code": "PF-2",
+    "tier": "purple",
+    "name": "",
+    "status": "sponsor"
+  },
+  {
+    "code": "PF-3",
+    "tier": "orange",
+    "name": "IAGES",
+    "status": "sponsor"
+  },
+  {
+    "code": "PF-4",
+    "tier": "purple",
+    "name": "",
+    "status": "sponsor"
+  },
+  {
+    "code": "PF-5",
+    "tier": "purple",
+    "name": "",
+    "status": "sponsor"
+  },
+  {
+    "code": "PF-6",
+    "tier": "purple",
+    "name": "",
+    "status": "sponsor"
+  },
+  {
+    "code": "PF-7",
+    "tier": "orange",
+    "name": "De Beers",
+    "status": "sponsor"
+  },
+  {
+    "code": "PF-8",
+    "tier": "orange",
+    "name": "World Gold Council",
+    "status": "sponsor"
+  },
+  {
+    "code": "PF-9",
+    "tier": "orange",
+    "name": "GIA",
+    "status": "sponsor"
+  },
+  {
+    "code": "PF-10",
+    "tier": "orange",
+    "name": "",
+    "status": "sponsor"
+  }
+]
