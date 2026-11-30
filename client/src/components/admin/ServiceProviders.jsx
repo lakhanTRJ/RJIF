@@ -329,7 +329,9 @@ export default function ServiceProviders() {
                         ['Additional requirements', parse(row.details).notes],
                       ]}
                     />
-                    <h3>Files</h3>
+                  </DetailsPopup>
+                  <DetailsPopup title={`Download exhibitor files: ${row.company}`} label="Download files">
+                    <h3>Submitted files</h3>
                     <ul>
                       {Object.entries(parse(row.files)).map(([field, file]) => (
                         <li key={field}>
@@ -337,7 +339,16 @@ export default function ServiceProviders() {
                             href={`/api/admin/service-provider/submissions/${row.id}/files/${field}`}
                             download
                           >
-                            {field.replaceAll('_', ' ')} — {file.name}
+                            Download{' '}
+                            {{
+                              logo_pdf: 'Logo PDF',
+                              logo_png: 'Logo PNG',
+                              owner_photo: 'Owner PNG',
+                              backdrop_pdf: 'Backdrop PDF',
+                              catalogue_ad: 'Catalogue ad',
+                              social_artwork: 'Social network artwork',
+                            }[field] || field.replaceAll('_', ' ')}{' '}
+                            — {file.name}
                           </a>
                         </li>
                       ))}

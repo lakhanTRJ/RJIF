@@ -577,15 +577,6 @@ $('#catSample').onclick=()=>openLB('RJIF 2026 catalogue',CAT);
   else{$('#cdDays').textContent='';$('#cdLabel').textContent=left===0?'The Forum is today':'Thank you for exhibiting at RJIF 2027';$('#heroDays').textContent=left===0?'Today':'–';}
   const nx=steps.find(x=>x.d>=today);
   $('#cdNext').innerHTML=nx?`Next: <b>${nx.t}</b>${fmt(nx.d)}, ${days(Math.round((nx.d-today)/day))}`:'';
-  const ymd=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
-  const ev=[[D(2026,12,20),'RJIF 2027: last day to book a booth','Booth registration for the Retail Jeweller India Forum closes on 20 December.'],
-    [D(2026,12,25),'RJIF 2027: send all exhibitor materials','Pass names, backdrop artwork (high-resolution PDF), social media artwork (1080 x 1350 px for a reel, or 1080 x 1080 px square for a picture), catalogue page (150-word profile, 9 x 8 in ad image, founder photo, contact details) and logo (PDF and PNG).'],
-    [forum,'Retail Jeweller India Forum 2027','Arrive early to set up your booth, and collect your passes at the registration desk in the ballroom lobby.']];
-  const gcal=([d,t,desc])=>{const n=new Date(d.getTime()+day);return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(t)+'&dates='+ymd(d)+'/'+ymd(n)+'&details='+encodeURIComponent(desc)+'&location='+encodeURIComponent('Grand Hyatt, Santacruz (East), Mumbai');};
-  const menu=$('#calMenu');
-  menu.innerHTML='<span>Add to Google Calendar</span>'+ev.map(e=>`<a href="${gcal(e)}" target="_blank" rel="noopener"><b>${fmt(e[0])}</b>${(t=>t[0].toUpperCase()+t.slice(1))(e[1].replace('RJIF 2027: ',''))}</a>`).join('');
-  $('#icsBtn').onclick=()=>{const open=menu.hidden;menu.hidden=!open;$('#icsBtn').setAttribute('aria-expanded',open);};
-  document.addEventListener('click',e=>{if(!e.target.closest('.calwrap')){menu.hidden=true;$('#icsBtn').setAttribute('aria-expanded','false');}});
   if(G&&window.ScrollTrigger&&!PHONE){
     const wide=window.matchMedia('(min-width:1001px)').matches;
     G.fromTo('#journey .jfill',{scaleX:wide?0:1,scaleY:wide?1:0},{scaleX:1,scaleY:1,ease:'none',scrollTrigger:{trigger:'#journey',start:'top 80%',end:wide?'top 35%':'bottom 70%',scrub:.6}});
