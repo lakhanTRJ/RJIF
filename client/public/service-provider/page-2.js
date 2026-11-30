@@ -141,7 +141,7 @@ const TIERS={
   orange:{name:'Sponsor booth',size:'8 ft wide',area:null,price:null,color:'var(--orange)',sponsor:true,flag:'Main and Associate Sponsors only'},
   purple:{name:'Associate Sponsor booth',size:'6 ft × 6 ft',area:36,price:null,color:'var(--purple)',sponsor:true,flag:'Associate Sponsors only'}
 };
-function boothTier(b){const t=boothTier(b);return {...t,name:b.typeName||t.name,size:b.sizeText||t.size,area:b.sizeText?null:t.area,price:b.pricePaise==null?t.price:Number(b.pricePaise)/100};}
+function boothTier(b){const t=TIERS[b.t];return {...t,name:b.typeName||t.name,size:b.sizeText||t.size,area:b.sizeText?null:t.area,price:b.pricePaise==null?t.price:Number(b.pricePaise)/100};}
 const INCL=['Standard setup and branded backdrop','One table and two chairs','Two exhibitor passes'];
 const X=x=>(x-60)*.62, Y=y=>(y-20)*.62;
 const B=[];
