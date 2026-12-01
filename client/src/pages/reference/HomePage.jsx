@@ -219,7 +219,9 @@ function Passes({ south = false, columns = south ? 3 : 4 }) {
               Valid for {pass.member_count || 1} {(pass.member_count || 1) === 1 ? 'person' : 'persons'}
             </p>
             <div className="pass-price">
-              {pass.regular_price_paise && <del>{money(pass.regular_price_paise)}</del>}
+              {Number(pass.regular_price_paise) > Number(pass.sale_price_paise) && (
+                <del>{money(pass.regular_price_paise)}</del>
+              )}
               <strong>{money(pass.sale_price_paise)}</strong>
               <small>per person</small>
             </div>
