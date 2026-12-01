@@ -1,3 +1,4 @@
+import { optionalProductLimit } from '../productLimits.js';
 import { southForumVisible } from '../forumVisibility.js';
 import { reviewComplimentary, validateCompanyPassLimit } from '../complimentaryApprovals.js';
 import { Router } from 'express';
@@ -717,14 +718,8 @@ adminRouter.put('/products/:id', requireAdministrator, requireCsrf, async (req, 
       tax > 100
     )
       return res.status(422).json({ error: 'Enter valid product details and prices in paise' });
-    const redemptionLimit =
-        req.body.redemption_limit === '' || req.body.redemption_limit === null
-          ? null
-          : Math.max(1, Number(req.body.redemption_limit) || 1),
-      inventoryLimit =
-        req.body.inventory_limit === '' || req.body.inventory_limit === null
-          ? null
-          : Math.max(1, Number(req.body.inventory_limit) || 1),
+    const redemptionLimit = optionalProductLimit(req.body.redemption_limit, 'Redemption limit'),
+      inventoryLimit = optionalProductLimit(req.body.inventory_limit, 'Inventory limit'),
       expires = req.body.expires_at ? new Date(req.body.expires_at) : null;
     if (expires && Number.isNaN(expires.getTime()))
       return res.status(422).json({ error: 'Enter a valid expiry date' });

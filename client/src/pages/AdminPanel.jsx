@@ -1,3 +1,4 @@
+import { numberInputValue } from '../inputValues.js';
 import ForumVisibilitySettings from '../components/admin/ForumVisibilitySettings.jsx';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -36,7 +37,7 @@ function Input({ label, value, onChange, type = 'text', name, required = false }
     name,
     value: value ?? '',
     required,
-    onChange: (e) => onChange?.(type === 'number' ? Number(e.target.value) : e.target.value),
+    onChange: (e) => onChange?.(type === 'number' ? numberInputValue(e.target.value) : e.target.value),
   };
   return (
     <label>

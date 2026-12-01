@@ -207,6 +207,11 @@ test(
       const rows = (await admin.get('/api/admin/products')).body;
       const product = rows.find((row) => row.id === configurable.body.id);
       assert.equal(product.company_pass_limit, 3);
+      assert.equal((await admin.put(`/api/admin/products/${product.id}`).set('X-CSRF-Token',csrf).send({...product,inventory_limit:''})).status,200);
+      const cleared=(await admin.get('/api/admin/products')).body.find(row=>row.id===product.id);
+      assert.equal(cleared.inventory_limit,null);
+      assert.equal((await admin.put(`/api/admin/products/${product.id}`).set('X-CSRF-Token',csrf).send({...product,inventory_limit:0})).status,422);
+
       assert.equal(
         (
           await admin
