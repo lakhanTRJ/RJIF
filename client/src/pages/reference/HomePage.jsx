@@ -223,7 +223,6 @@ function Passes({ south = false, columns = south ? 3 : 4 }) {
                 <del>{money(pass.regular_price_paise)}</del>
               )}
               <strong>{money(pass.sale_price_paise)}</strong>
-              <small>per person</small>
             </div>
             <Link to={`/checkout/?pass=${pass.code}`}>
               Book a Ticket <span>→</span>
