@@ -1,3 +1,4 @@
+import ForumVisibility from './components/ForumVisibility.jsx';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import PublicPage from './pages/PublicPage.jsx';
 import AdminLogin from './pages/AdminLogin.jsx';
@@ -6,7 +7,7 @@ import MetaPixel from './components/MetaPixel.jsx';
 
 export default function App() {
   return (
-    <>
+    <ForumVisibility>
       <MetaPixel />
       <Routes>
         <Route path="/admin/login" element={<AdminLogin />} />
@@ -15,6 +16,6 @@ export default function App() {
         <Route path="/404" element={<PublicPage forced404 />} />
         <Route path="*" element={<PublicPage />} />
       </Routes>
-    </>
+    </ForumVisibility>
   );
 }

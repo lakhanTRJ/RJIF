@@ -1,3 +1,4 @@
+import { southForumVisible, isSouthForumPath } from '../forumVisibility.js';
 import { companyKey, checkCompanyCapacity } from '../complimentaryApprovals.js';
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
@@ -84,8 +85,19 @@ function parseJson(value, fallback) {
   }
 }
 
+publicRouter.get('/forum-visibility', async (req, res, next) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json({ south_forum_visible: await southForumVisible() });
+  } catch (error) {
+    next(error);
+  }
+});
+
 publicRouter.get('/page', async (req, res, next) => {
   try {
+    if (isSouthForumPath(req.query.path) && !(await southForumVisible()))
+      return res.status(404).json({ error: 'Page not available' });
     const page = await getPublishedPage(String(req.query.path || '/'));
     if (!page) return res.status(404).json({ error: 'Page not found' });
     res.json(page);
@@ -109,6 +121,7 @@ publicRouter.get('/products', async (req, res, next) => {
       where += ' AND forum = ?';
       params.push(forum);
     }
+    if (!(await southForumVisible())) where += " AND forum <> 'south'";
     const rows = await query(
       `SELECT code,kind,forum,name,description,regular_price_paise,sale_price_paise,currency,tax_rate,member_count,requires_approval,company_pass_limit,complimentary_token_hash,redemption_limit,redemption_count,expires_at FROM commerce_products WHERE ${where} ORDER BY forum,sort_order,id`,
       params,
@@ -318,6 +331,10 @@ publicRouter.post('/checkout', checkoutLimiter, async (req, res, next) => {
     if (!product) {
       await connection.rollback();
       return res.status(404).json({ error: 'This pass is not available' });
+    }
+    if (product.forum === 'south' && !(await southForumVisible())) {
+      await connection.rollback();
+      return res.status(409).json({ error: 'South Forum registration is currently unavailable.' });
     }
     const quantity = product.kind === 'award_fee' ? 1 : requestedQuantity;
     if (Number(product.sale_price_paise) === 0) {
@@ -826,6 +843,7 @@ publicRouter.get('/awards', async (req, res, next) => {
 
 publicRouter.get('/felicitation', async (req, res, next) => {
   try {
+    if (!(await southForumVisible())) return res.status(404).json({ error: 'Forum not available' });
     const row = (await query('SELECT hero_youtube_url FROM felicitation_settings WHERE id=1 LIMIT 1'))[0];
     res.json({ heroYoutubeUrl: row?.hero_youtube_url || '' });
   } catch (error) {
@@ -1074,6 +1092,8 @@ publicRouter.get('/forum/:forum', async (req, res, next) => {
   try {
     const forum = String(req.params.forum);
     if (!['india', 'south'].includes(forum)) return res.status(404).json({ error: 'Forum not found' });
+    if (forum === 'south' && !(await southForumVisible()))
+      return res.status(404).json({ error: 'Forum not available' });
     res.json(await getForumContent(forum));
   } catch (error) {
     next(error);

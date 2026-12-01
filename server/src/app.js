@@ -1,3 +1,4 @@
+import { southForumVisible, isSouthForumPath } from './forumVisibility.js';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import crypto from 'node:crypto';
@@ -96,10 +97,10 @@ export function createApp() {
   app.get('/api/ready', async (req, res) => {
     try {
       const [rows] = await pool.query(
-        "SELECT id FROM schema_migrations WHERE id IN ('021_razorpay_account_binding.sql','024_award_invitations.sql','025_speaker_event_year.sql','026_service_providers.sql','027_service_submission_optional_fields.sql','028_service_booth_details.sql','029_service_booth_fields.sql','030_complimentary_approvals.sql','031_complimentary_company_limits.sql')",
+        "SELECT id FROM schema_migrations WHERE id IN ('021_razorpay_account_binding.sql','024_award_invitations.sql','025_speaker_event_year.sql','026_service_providers.sql','027_service_submission_optional_fields.sql','028_service_booth_details.sql','029_service_booth_fields.sql','030_complimentary_approvals.sql','031_complimentary_company_limits.sql','032_forum_visibility.sql')",
       );
       await fs.access(path.resolve(config.uploadDir));
-      if (rows.length !== 9) throw new Error('Database migrations are incomplete');
+      if (rows.length !== 10) throw new Error('Database migrations are incomplete');
       res.json({ status: 'ready' });
     } catch (error) {
       console.error(JSON.stringify({ level: 'error', type: 'readiness', message: error.message }));
@@ -153,8 +154,9 @@ export function createApp() {
           "SELECT slug, updated_at FROM articles WHERE status='published' AND (publish_at IS NULL OR publish_at<=NOW()) ORDER BY slug",
         ),
       ]);
+      const showSouth = await southForumVisible();
       const rows = [
-        ...pages.filter((page) => !isUtilityPage(page.path)),
+        ...pages.filter((page) => !isUtilityPage(page.path) && (showSouth || !isSouthForumPath(page.path))),
         ...articles.map((article) => ({ path: `/blog/${article.slug}/`, updated_at: article.updated_at })),
       ];
       const escapeXml = (value) =>
@@ -175,6 +177,10 @@ export function createApp() {
   app.get('*path', async (req, res, next) => {
     if (req.path.startsWith('/api/') || req.path.startsWith('/media/')) return next();
     try {
+      if (isSouthForumPath(req.path) && !(await southForumVisible())) {
+        res.set('Cache-Control', 'no-store');
+        return res.redirect(302, '/');
+      }
       const html = await fs.readFile(path.join(clientDist, 'index.html'), 'utf8');
       if (!req.path.startsWith('/admin') && req.path !== '/' && !req.path.endsWith('/')) {
         const slashPage = await getPublishedPage(`${req.path}/`);

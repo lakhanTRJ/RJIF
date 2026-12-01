@@ -1,3 +1,5 @@
+import { useForumVisibility } from '../ForumVisibility.jsx';
+import { isSouthForumPath } from '../../forumVisibility.js';
 /* eslint-disable react-refresh/only-export-components */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -189,6 +191,7 @@ function AnimatedNumber({ value }) {
 export function SiteHeader({ path, section = 'conference' }) {
   const [open, setOpen] = useState(false);
   const south = path.includes('south') || path === '/felicitation/';
+  const { southVisible } = useForumVisibility();
   const secondary =
     section === 'blog'
       ? [
@@ -249,9 +252,11 @@ export function SiteHeader({ path, section = 'conference' }) {
             <Link className={!south ? 'active' : ''} to={pathFor(path, false)}>
               India Forum
             </Link>
-            <Link className={south ? 'active' : ''} to={pathFor(path, true)}>
-              South Forum
-            </Link>
+            {southVisible && (
+              <Link className={south ? 'active' : ''} to={pathFor(path, true)}>
+                South Forum
+              </Link>
+            )}
           </div>
           <nav className="primary-menu">
             {primary.map(([label, url]) => (
@@ -275,17 +280,19 @@ export function SiteHeader({ path, section = 'conference' }) {
             <b className="sr-only">Menu</b>
           </button>
           <nav className={`ref-secondary ${open ? 'open' : ''}`}>
-            {secondary.map(([label, url]) =>
-              url.startsWith('/') ? (
-                <Link key={label} to={url} onClick={() => setOpen(false)}>
-                  {label}
-                </Link>
-              ) : (
-                <a key={label} href={url} onClick={() => setOpen(false)}>
-                  {label}
-                </a>
-              ),
-            )}
+            {secondary
+              .filter(([, url]) => southVisible || !isSouthForumPath(url))
+              .map(([label, url]) =>
+                url.startsWith('/') ? (
+                  <Link key={label} to={url} onClick={() => setOpen(false)}>
+                    {label}
+                  </Link>
+                ) : (
+                  <a key={label} href={url} onClick={() => setOpen(false)}>
+                    {label}
+                  </a>
+                ),
+              )}
             {primary.map(([label, url]) => (
               <Link
                 className="mobile-primary-link"

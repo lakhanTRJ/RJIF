@@ -1,3 +1,4 @@
+import { southForumVisible } from '../forumVisibility.js';
 import { reviewComplimentary, validateCompanyPassLimit } from '../complimentaryApprovals.js';
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
@@ -366,6 +367,28 @@ adminRouter.post(
 
 mountAwardInvitationAdmin(adminRouter, requireAdministrator, requireCsrf);
 mountServiceProviderAdmin(adminRouter, requireAdministrator, requireCsrf);
+
+adminRouter.get('/forum-visibility', requireAdministrator, async (req, res, next) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json({ south_forum_visible: await southForumVisible() });
+  } catch (error) {
+    next(error);
+  }
+});
+adminRouter.put('/forum-visibility', requireAdministrator, requireCsrf, async (req, res, next) => {
+  try {
+    if (typeof req.body.south_forum_visible !== 'boolean')
+      return res.status(422).json({ error: 'Choose whether South Forum is visible.' });
+    await query('UPDATE website_settings SET south_forum_visible=? WHERE id=1', [
+      req.body.south_forum_visible ? 1 : 0,
+    ]);
+    await audit(req, 'update', 'forum_visibility', 1, { south_forum_visible: req.body.south_forum_visible });
+    res.json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+});
 
 const orderPaymentStatuses = ['pending', 'payment_created', 'paid', 'failed', 'cancelled', 'refunded'];
 

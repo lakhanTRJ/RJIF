@@ -1,3 +1,4 @@
+import ForumVisibilitySettings from '../components/admin/ForumVisibilitySettings.jsx';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
@@ -761,6 +762,7 @@ export default function AdminPanel() {
                   }
                 />
               ))}
+              {section === 'home' && role === 'administrator' && <ForumVisibilitySettings />}
               {section === 'home' && (
                 <>
                   <ImageUploadField

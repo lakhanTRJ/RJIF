@@ -1,3 +1,5 @@
+import { useForumVisibility } from './ForumVisibility.jsx';
+import { isSouthForumPath } from '../forumVisibility.js';
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 
@@ -11,6 +13,7 @@ const links = [
 ];
 
 export default function Header() {
+  const { southVisible } = useForumVisibility();
   const [open, setOpen] = useState(false);
   return (
     <header className="site-header">
@@ -35,11 +38,13 @@ export default function Header() {
           <span />
         </button>
         <nav id="primary-nav" className={open ? 'nav open' : 'nav'} aria-label="Primary">
-          {links.map(([label, path]) => (
-            <NavLink key={path} to={path} onClick={() => setOpen(false)}>
-              {label}
-            </NavLink>
-          ))}
+          {links
+            .filter(([, url]) => southVisible || !isSouthForumPath(url))
+            .map(([label, path]) => (
+              <NavLink key={path} to={path} onClick={() => setOpen(false)}>
+                {label}
+              </NavLink>
+            ))}
           <a className="button small" href="#contact">
             Register
           </a>

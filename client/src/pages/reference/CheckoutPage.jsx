@@ -1,3 +1,4 @@
+import { useForumVisibility } from '../../components/ForumVisibility.jsx';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api.js';
@@ -64,6 +65,7 @@ const checkoutPasses = {
 };
 
 function Checkout({ path }) {
+  const { southVisible } = useForumVisibility();
   const search = new URLSearchParams(window.location.search),
     selected = search.get('pass'),
     complimentary = search.get('complimentary') || '',
@@ -447,7 +449,11 @@ function Checkout({ path }) {
         ) : (
           <div className="empty-cart">
             <h2>Your cart is empty</h2>
-            <p>Select a delegate pass from the India or South Forum page.</p>
+            <p>
+              {southVisible
+                ? 'Select a delegate pass from the India or South Forum page.'
+                : 'Select a delegate pass from the India Forum page.'}
+            </p>
             <Link className="ref-button" to="/#passes">
               View India passes
             </Link>
