@@ -1,0 +1,1 @@
+ALTER TABLE commerce_products ADD COLUMN company_pass_limit SMALLINT UNSIGNED NOT NULL DEFAULT 2;

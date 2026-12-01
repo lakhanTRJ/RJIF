@@ -1,3 +1,4 @@
+import { companyKey, checkCompanyCapacity } from '../complimentaryApprovals.js';
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import sanitizeHtml from 'sanitize-html';
@@ -109,7 +110,7 @@ publicRouter.get('/products', async (req, res, next) => {
       params.push(forum);
     }
     const rows = await query(
-      `SELECT code,kind,forum,name,description,regular_price_paise,sale_price_paise,currency,tax_rate,member_count,complimentary_token_hash,redemption_limit,redemption_count,expires_at FROM commerce_products WHERE ${where} ORDER BY forum,sort_order,id`,
+      `SELECT code,kind,forum,name,description,regular_price_paise,sale_price_paise,currency,tax_rate,member_count,requires_approval,company_pass_limit,complimentary_token_hash,redemption_limit,redemption_count,expires_at FROM commerce_products WHERE ${where} ORDER BY forum,sort_order,id`,
       params,
     );
     const visible = rows
@@ -246,7 +247,16 @@ function checkoutPayload(order, product, gateway = null) {
   const token = orderToken(order.public_id);
   return {
     orderId: order.public_id,
-    status: Number(order.total_paise) === 0 ? 'confirmed' : gateway ? 'payment_created' : order.status,
+    status:
+      order.complimentary_approval === 'pending'
+        ? 'awaiting_approval'
+        : order.complimentary_approval === 'rejected'
+          ? 'rejected'
+          : Number(order.total_paise) === 0
+            ? 'confirmed'
+            : gateway
+              ? 'payment_created'
+              : order.status,
     paymentRequired: Number(order.total_paise) > 0,
     manageUrl: `/registration/?token=${encodeURIComponent(token)}`,
     gateway: gateway
@@ -260,9 +270,13 @@ function checkoutPayload(order, product, gateway = null) {
         }
       : null,
     message:
-      Number(order.total_paise) === 0
-        ? 'Your complimentary registration is confirmed.'
-        : 'Complete the secure payment to issue your passes.',
+      order.complimentary_approval === 'pending'
+        ? 'Your complimentary request has been received. Passes will be issued only after the organiser approves your company.'
+        : order.complimentary_approval === 'rejected'
+          ? 'This complimentary request was not approved.'
+          : Number(order.total_paise) === 0
+            ? 'Your complimentary registration is confirmed.'
+            : 'Complete the secure payment to issue your passes.',
   };
 }
 
@@ -312,6 +326,18 @@ publicRouter.post('/checkout', checkoutLimiter, async (req, res, next) => {
         await connection.rollback();
         return res.status(404).json({ error: 'This complimentary link is invalid' });
       }
+      if (
+        !Number.isInteger(quantity) ||
+        quantity * Number(product.member_count) > Number(product.company_pass_limit ?? 2)
+      )
+        throw Object.assign(
+          new Error(
+            `A company can request a maximum of ${product.company_pass_limit ?? 2} complimentary attendees.`,
+          ),
+          {
+            status: 409,
+          },
+        );
       if (product.expires_at && new Date(product.expires_at) <= new Date()) {
         await connection.rollback();
         return res.status(410).json({ error: 'This complimentary link has expired' });
@@ -323,6 +349,22 @@ publicRouter.post('/checkout', checkoutLimiter, async (req, res, next) => {
         await connection.rollback();
         return res.status(409).json({ error: 'This complimentary pass allocation has been fully redeemed' });
       }
+    }
+    const needsApproval = Number(product.sale_price_paise) === 0 && Boolean(product.requires_approval);
+    const companyIdentity = needsApproval ? companyKey(company) : null;
+    if (needsApproval) {
+      if (Number(product.member_count) !== 1)
+        throw Object.assign(new Error('Approval-based passes must include one person per pass.'), {
+          status: 422,
+        });
+      await checkCompanyCapacity(
+        connection,
+        product.id,
+        companyIdentity,
+        quantity,
+        0,
+        product.company_pass_limit ?? 2,
+      );
     }
     if (product.inventory_limit !== null) {
       const [[sold]] = await connection.execute(
@@ -402,19 +444,29 @@ publicRouter.post('/checkout', checkoutLimiter, async (req, res, next) => {
         phone,
         clean(req.body.gstin, 40) || null,
         address,
-        total === 0 ? 'paid' : 'pending',
+        total === 0 && !needsApproval ? 'paid' : 'pending',
         clean(req.body.policy_version, 40) || '2026-10-06',
-        total === 0 ? new Date() : null,
+        total === 0 && !needsApproval ? new Date() : null,
         discountPercent,
         pricing?.discount || 0,
         discountPercent ? 'Verified active 5-year magazine subscriber' : null,
         config.razorpay.keyId,
       ],
     );
+    if (needsApproval)
+      await connection.execute(
+        "UPDATE commerce_orders SET complimentary_approval='pending',complimentary_company_key=? WHERE id=?",
+        [companyIdentity, result.insertId],
+      );
     if (product.kind !== 'award_fee') {
       let attendees = Array.isArray(req.body.attendees) ? req.body.attendees : [];
       const capacity = product.member_count * quantity;
       if (!attendees.length && capacity === 1) attendees = [{ full_name: customerName, email, phone }];
+      if (needsApproval && attendees.length !== capacity)
+        throw Object.assign(
+          new Error('Enter details for every requested complimentary attendee before submitting.'),
+          { status: 422 },
+        );
       await addAttendees(connection, result.insertId, attendees, capacity);
     }
     if (total === 0)
@@ -424,10 +476,10 @@ publicRouter.post('/checkout', checkoutLimiter, async (req, res, next) => {
       );
     await connection.commit();
     let gateway = null;
-    if (total === 0) {
+    if (total === 0 && !needsApproval) {
       await issuePassesForOrder(result.insertId);
       await queuePassEmail(result.insertId);
-    } else {
+    } else if (total > 0) {
       gateway = await createRazorpayOrder({ total, currency: product.currency, publicId });
       if (!gateway)
         return res.status(503).json({
@@ -449,7 +501,8 @@ publicRouter.post('/checkout', checkoutLimiter, async (req, res, next) => {
           customer_name: customerName,
           email,
           phone,
-          status: total === 0 ? 'paid' : 'payment_created',
+          status: total === 0 ? (needsApproval ? 'pending' : 'paid') : 'payment_created',
+          complimentary_approval: needsApproval ? 'pending' : null,
         },
         product,
         gateway,
@@ -545,7 +598,7 @@ publicRouter.get('/orders/:token', async (req, res, next) => {
     if (!publicId) return res.status(404).json({ error: 'Registration not found' });
     const order = (
       await query(
-        `SELECT o.id,o.public_id,o.archived_at,o.quantity,o.total_paise,o.currency,o.status,o.customer_name,o.company,o.email,p.code AS product_code,p.name AS product_name,p.kind AS product_kind,p.member_count,p.forum,aa.categories AS award_categories FROM commerce_orders o JOIN commerce_products p ON p.id=o.product_id LEFT JOIN award_applications aa ON aa.id=o.award_application_id WHERE o.public_id=? LIMIT 1`,
+        `SELECT o.id,o.public_id,o.archived_at,o.complimentary_approval,o.quantity,o.total_paise,o.currency,o.status,o.customer_name,o.company,o.email,p.code AS product_code,p.name AS product_name,p.kind AS product_kind,p.member_count,p.forum,aa.categories AS award_categories FROM commerce_orders o JOIN commerce_products p ON p.id=o.product_id LEFT JOIN award_applications aa ON aa.id=o.award_application_id WHERE o.public_id=? LIMIT 1`,
         [publicId],
       )
     )[0];

@@ -18,29 +18,45 @@ export function paymentStatusLabel(status) {
 
 export function usePaymentStatusFilter(kind, section, sourceRows) {
   const [status, setStatus] = useState('');
+  const [registrationType, setRegistrationType] = useState('');
   const [result, setResult] = useState(null);
 
   useEffect(() => {
-    if (!status || section !== kind) return;
+    if ((!status && !registrationType) || section !== kind) return;
     let active = true;
-    api(`/admin/${kind}?payment_status=${encodeURIComponent(status)}`)
+    api(
+      `/admin/${kind}?${new URLSearchParams({ ...(status ? { payment_status: status } : {}), ...(registrationType ? { registration_type: registrationType } : {}) })}`,
+    )
       .then((data) => {
-        if (active) setResult({ status, sourceRows, rows: kind === 'awards' ? data.applications : data });
+        if (active)
+          setResult({
+            status,
+            registrationType,
+            sourceRows,
+            rows: kind === 'awards' ? data.applications : data,
+          });
       })
       .catch((error) => {
-        if (active) setResult({ status, sourceRows, error: error.message });
+        if (active) setResult({ status, registrationType, sourceRows, error: error.message });
       });
     return () => {
       active = false;
     };
-  }, [kind, section, status, sourceRows]);
+  }, [kind, section, status, registrationType, sourceRows]);
 
-  const current = result?.status === status && result.sourceRows === sourceRows ? result : null;
+  const current =
+    result?.status === status &&
+    result.registrationType === registrationType &&
+    result.sourceRows === sourceRows
+      ? result
+      : null;
   return {
     status,
     setStatus,
-    rows: status ? current?.rows || [] : sourceRows,
-    loading: Boolean(status && !current),
+    registrationType,
+    setRegistrationType,
+    rows: status || registrationType ? current?.rows || [] : sourceRows,
+    loading: Boolean((status || registrationType) && !current),
     error: current?.error,
   };
 }
@@ -48,6 +64,21 @@ export function usePaymentStatusFilter(kind, section, sourceRows) {
 export default function PaymentStatusFilter({ kind, filter }) {
   return (
     <div>
+      {kind === 'registrations' && (
+        <label>
+          Registration type
+          <select
+            value={filter.registrationType}
+            onChange={(event) => filter.setRegistrationType(event.target.value)}
+          >
+            <option value="">All registrations</option>
+            <option value="complimentary">Complimentary passes</option>
+            <option value="pending_approval">Complimentary — awaiting approval</option>
+            <option value="approved">Complimentary — approved</option>
+            <option value="rejected">Complimentary — rejected</option>
+          </select>
+        </label>
+      )}
       <label>
         Payment status{' '}
         <select value={filter.status} onChange={(event) => filter.setStatus(event.target.value)}>

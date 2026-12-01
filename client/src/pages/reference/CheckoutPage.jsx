@@ -121,7 +121,14 @@ function Checkout({ path }) {
       ? awardQuote.tax
       : Math.round((subtotal * (Number(pass?.tax_rate) || 0)) / 100);
   const grandTotal = subtotal + taxAmount;
-  const changeQuantity = (next) => setQuantity(Math.min(20, Math.max(1, next)));
+  const approvalRequired = Boolean(pass?.requires_approval);
+  const isComplimentary = Boolean(pass) && !isAwardRegistration && Number(pass.sale_price_paise) === 0;
+  const companyLimit = Number(pass?.company_pass_limit) || 2;
+  const maxQuantity = isComplimentary ? Math.max(1, Math.floor(companyLimit / members)) : 20;
+  useEffect(() => {
+    setQuantity((current) => Math.min(current, maxQuantity));
+  }, [maxQuantity]);
+  const changeQuantity = (next) => setQuantity(Math.min(maxQuantity, Math.max(1, Math.floor(next))));
   async function openPayment(registration) {
     const loaded =
       window.Razorpay ||
@@ -218,7 +225,9 @@ function Checkout({ path }) {
           <span>
             {isAwardRegistration
               ? 'Complete the payment for your selected award categories.'
-              : 'Confirmed registrations receive individual QR passes by email.'}
+              : approvalRequired
+                ? 'Complimentary requests are subject to organiser approval. No passes are issued until your company is approved.'
+                : 'Confirmed registrations receive individual QR passes by email.'}
           </span>
         </header>
         {result ? (
@@ -267,7 +276,13 @@ function Checkout({ path }) {
                 <div className="quantity-row">
                   <div>
                     <b>Quantity</b>
-                    <small>Maximum 20 passes</small>
+                    <small>
+                      Maximum {maxQuantity} passes
+                      {isComplimentary
+                        ? ` per company (up to ${companyLimit} ${companyLimit === 1 ? 'person' : 'people'})`
+                        : ''}
+                      {approvalRequired ? '; subject to approval' : ''}
+                    </small>
                   </div>
                   <div className="quantity-stepper">
                     <button
@@ -281,14 +296,14 @@ function Checkout({ path }) {
                       aria-label="Quantity"
                       type="number"
                       min="1"
-                      max="20"
+                      max={maxQuantity}
                       value={quantity}
                       onChange={(event) => changeQuantity(Number(event.target.value) || 1)}
                     />
                     <button
                       type="button"
                       onClick={() => changeQuantity(quantity + 1)}
-                      disabled={quantity === 20}
+                      disabled={quantity >= maxQuantity}
                     >
                       +
                     </button>
@@ -417,7 +432,9 @@ function Checkout({ path }) {
               </button>
               {subtotal > 0 && !isAwardRegistration && (
                 <small className="checkout-status">
-                  Your QR passes are issued only after payment is confirmed.
+                  {approvalRequired
+                    ? 'Your passes are issued only after the organiser approves your company.'
+                    : 'Your QR passes are issued only after payment is confirmed.'}
                 </small>
               )}
               {subtotal > 0 && isAwardRegistration && (

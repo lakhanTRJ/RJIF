@@ -432,7 +432,7 @@ export default function AdminPanel() {
           <section>
             {role === 'administrator' && <ExcelDownload kind="registrations" notify={notify} />}
             <p>
-              Paid and complimentary orders issue QR passes automatically when attendee details are available.
+              Complimentary requests using approval links issue QR passes only after you approve the company.
               Administrators can confirm an offline payment here.
             </p>
             {role === 'administrator' && (
@@ -470,7 +470,13 @@ export default function AdminPanel() {
                       <td>{row.company}</td>
                       <td>{row.product_name}</td>
                       <td>₹{(Number(row.total_paise) / 100).toLocaleString('en-IN')}</td>
-                      <td>{paymentStatusLabel(row.status)}</td>
+                      <td>
+                        {row.complimentary_approval
+                          ? { pending: 'Awaiting approval', approved: 'Approved', rejected: 'Rejected' }[
+                              row.complimentary_approval
+                            ]
+                          : paymentStatusLabel(row.status)}
+                      </td>
                       <td>
                         <DetailsPopup
                           id={`registration-dialog-${row.id}`}
@@ -488,6 +494,8 @@ export default function AdminPanel() {
                               ['Registered', new Date(row.created_at).toLocaleString()],
                               ['Pass', row.product_name],
                               ['Amount', `₹${(Number(row.total_paise) / 100).toLocaleString('en-IN')}`],
+                              ['Requested passes', row.quantity],
+                              ['Approval', row.complimentary_approval],
                               ['Attendees / passes issued', `${row.attendee_count} / ${row.pass_count}`],
                               ['Status', paymentStatusLabel(row.status)],
                               ['Payment method', row.payment_method],
@@ -503,17 +511,60 @@ export default function AdminPanel() {
                           </dl>
 
                           <RegistrationPasses orderId={row.id} notify={notify} />
-                          {role === 'administrator' && row.status !== 'paid' && (
-                            <DeleteUnpaidDuplicate
-                              kind="registrations"
-                              row={row}
-                              paidRows={registrations}
-                              notify={notify}
-                              onDeleted={async () => setRegistrations(await api('/admin/registrations'))}
-                            />
+                          {row.complimentary_approval === 'pending' && role === 'administrator' && (
+                            <div>
+                              <p>
+                                Review the company and attendee details. The saved company limit is checked on
+                                approval. No passes are issued before approval.
+                              </p>
+                              {['approve', 'reject'].map((action) => (
+                                <button
+                                  key={action}
+                                  className="button small"
+                                  onClick={async () => {
+                                    if (
+                                      !window.confirm(
+                                        `${action === 'approve' ? 'Approve and issue passes for' : 'Reject'} ${row.company}?`,
+                                      )
+                                    )
+                                      return;
+                                    try {
+                                      await api(`/admin/registrations/${row.id}/complimentary/${action}`, {
+                                        method: 'POST',
+                                      });
+                                      setRegistrations(await api('/admin/registrations'));
+                                      notify(
+                                        action === 'approve'
+                                          ? 'Company approved. Passes issued and email queued.'
+                                          : 'Request rejected. No passes issued.',
+                                      );
+                                    } catch (error) {
+                                      notify(error.message);
+                                    }
+                                  }}
+                                >
+                                  {action === 'approve'
+                                    ? 'Approve company and issue passes'
+                                    : 'Reject request'}
+                                </button>
+                              ))}
+                            </div>
                           )}
-                          {row.status !== 'paid' ||
-                          (Number(row.pass_count) === 0 && Number(row.attendee_count) > 0) ? (
+
+                          {role === 'administrator' &&
+                            !row.complimentary_approval &&
+                            row.status !== 'paid' && (
+                              <DeleteUnpaidDuplicate
+                                kind="registrations"
+                                row={row}
+                                paidRows={registrations}
+                                notify={notify}
+                                onDeleted={async () => setRegistrations(await api('/admin/registrations'))}
+                              />
+                            )}
+                          {!row.complimentary_approval &&
+                          (row.status !== 'paid' ||
+                            (Number(row.pass_count) === 0 && Number(row.attendee_count) > 0)) ? (
                             <button
                               className="button small"
                               disabled={role !== 'administrator'}
@@ -1406,7 +1457,14 @@ export default function AdminPanel() {
                 }}
               >
                 <h2>Create complimentary pass</h2>
-                <p>Create a free, controlled allocation for an exhibitor to share with clients.</p>
+                <p>
+                  Create one shared company application link. Set the maximum passes per company below. Passes
+                  are issued after admin approval.
+                </p>
+                <label>
+                  <input name="requires_approval" type="checkbox" defaultChecked /> Require company approval
+                  before issuing passes (shared link)
+                </label>
                 <label>
                   Forum
                   <select name="forum" required>
@@ -1431,8 +1489,20 @@ export default function AdminPanel() {
                   <input name="member_count" type="number" min="1" defaultValue="1" />
                 </label>
                 <label>
+                  Maximum passes per company
+                  <input
+                    name="company_pass_limit"
+                    type="number"
+                    min="1"
+                    max="20"
+                    step="1"
+                    defaultValue="2"
+                    required
+                  />
+                </label>
+                <label>
                   Maximum redemptions
-                  <input name="redemption_limit" type="number" min="1" defaultValue="10" required />
+                  <input name="redemption_limit" type="number" min="1" defaultValue="162" required />
                 </label>
                 <label>
                   Link expiry
@@ -1527,6 +1597,9 @@ export default function AdminPanel() {
                     ['Included members', 'member_count', 'number'],
                     ['Inventory limit', 'inventory_limit', 'number'],
                     ['Redemption limit', 'redemption_limit', 'number'],
+                    ...(Number(p.sale_price_paise) === 0
+                      ? [['Maximum passes per company', 'company_pass_limit', 'number']]
+                      : []),
                     ['Expiry', 'expires_at', 'datetime-local'],
                     ['Order', 'sort_order', 'number'],
                   ].map(([label, key, type]) => (
@@ -1540,6 +1613,23 @@ export default function AdminPanel() {
                       }
                     />
                   ))}
+                  {Number(p.sale_price_paise) === 0 && (
+                    <label className="check">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(p.requires_approval)}
+                        onChange={(event) =>
+                          setProducts(
+                            products.map((row, i) =>
+                              i === index ? { ...row, requires_approval: event.target.checked } : row,
+                            ),
+                          )
+                        }
+                      />{' '}
+                      Require company approval before issuing passes (future requests only; uses the company
+                      limit above)
+                    </label>
+                  )}
                   <label className="check">
                     <input
                       type="checkbox"

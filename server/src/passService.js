@@ -55,7 +55,7 @@ export async function issuePassesForOrder(orderId) {
   try {
     await connection.beginTransaction();
     const [[order]] = await connection.execute(
-      "SELECT o.*,p.forum,p.member_count,fs.event_date FROM commerce_orders o JOIN commerce_products p ON p.id=o.product_id LEFT JOIN forum_settings fs ON fs.forum=p.forum WHERE o.id=? AND o.status='paid' FOR UPDATE",
+      "SELECT o.*,p.forum,p.member_count,fs.event_date FROM commerce_orders o JOIN commerce_products p ON p.id=o.product_id LEFT JOIN forum_settings fs ON fs.forum=p.forum WHERE o.id=? AND o.status='paid' AND (o.complimentary_approval IS NULL OR o.complimentary_approval='approved') FOR UPDATE",
       [orderId],
     );
     if (!order) {
@@ -214,7 +214,12 @@ export async function sendGenericEmail({ to, subject, text }) {
 }
 
 export async function queuePassEmail(orderId, { force = false } = {}) {
-  const order = (await query('SELECT email FROM commerce_orders WHERE id=? LIMIT 1', [orderId]))[0];
+  const order = (
+    await query(
+      "SELECT email FROM commerce_orders WHERE id=? AND status='paid' AND (complimentary_approval IS NULL OR complimentary_approval='approved') LIMIT 1",
+      [orderId],
+    )
+  )[0];
   if (!order) return { queued: false, reason: 'Order not found' };
   const dedupe = force ? `delegate:${orderId}:${crypto.randomUUID()}` : `delegate:${orderId}:issued`;
   try {

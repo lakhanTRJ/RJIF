@@ -105,10 +105,18 @@ function Registration({ path }) {
             <p className="eyebrow">Registration {order.public_id}</p>
             <h1>{order.product_name}</h1>
             <p>
-              <b>Status:</b> {order.status.replace('_', ' ')}
+              <b>Status:</b>{' '}
+              {order.complimentary_approval
+                ? { pending: 'Awaiting company approval', approved: 'Approved', rejected: 'Not approved' }[
+                    order.complimentary_approval
+                  ]
+                : order.status.replace('_', ' ')}
             </p>
+            {order.complimentary_approval === 'pending' && (
+              <p>Your request is awaiting organiser approval. Passes have not been issued.</p>
+            )}
             {error && <p className="error">{error}</p>}
-            {!['paid', 'cancelled', 'refunded'].includes(order.status) && (
+            {!order.complimentary_approval && !['paid', 'cancelled', 'refunded'].includes(order.status) && (
               <button className="ref-button" onClick={continuePayment} disabled={saving}>
                 {saving ? 'Opening payment…' : 'Continue secure payment'}
               </button>

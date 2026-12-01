@@ -96,10 +96,10 @@ export function createApp() {
   app.get('/api/ready', async (req, res) => {
     try {
       const [rows] = await pool.query(
-        "SELECT id FROM schema_migrations WHERE id IN ('021_razorpay_account_binding.sql','024_award_invitations.sql','025_speaker_event_year.sql','026_service_providers.sql','027_service_submission_optional_fields.sql','028_service_booth_details.sql','029_service_booth_fields.sql')",
+        "SELECT id FROM schema_migrations WHERE id IN ('021_razorpay_account_binding.sql','024_award_invitations.sql','025_speaker_event_year.sql','026_service_providers.sql','027_service_submission_optional_fields.sql','028_service_booth_details.sql','029_service_booth_fields.sql','030_complimentary_approvals.sql','031_complimentary_company_limits.sql')",
       );
       await fs.access(path.resolve(config.uploadDir));
-      if (rows.length !== 7) throw new Error('Database migrations are incomplete');
+      if (rows.length !== 9) throw new Error('Database migrations are incomplete');
       res.json({ status: 'ready' });
     } catch (error) {
       console.error(JSON.stringify({ level: 'error', type: 'readiness', message: error.message }));

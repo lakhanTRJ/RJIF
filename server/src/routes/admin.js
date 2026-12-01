@@ -1,3 +1,4 @@
+import { reviewComplimentary, validateCompanyPassLimit } from '../complimentaryApprovals.js';
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import rateLimit from 'express-rate-limit';
@@ -274,7 +275,7 @@ adminRouter.get('/products', requireAdmin, async (req, res, next) => {
   try {
     res.json(
       await query(
-        'SELECT id,code,kind,forum,name,description,regular_price_paise,sale_price_paise,currency,tax_rate,member_count,is_active,redemption_limit,redemption_count,expires_at,inventory_limit,sort_order,updated_at FROM commerce_products ORDER BY forum,sort_order,id',
+        'SELECT id,code,kind,forum,name,description,regular_price_paise,sale_price_paise,currency,tax_rate,member_count,is_active,requires_approval,company_pass_limit,redemption_limit,redemption_count,expires_at,inventory_limit,sort_order,updated_at FROM commerce_products ORDER BY forum,sort_order,id',
       ),
     );
   } catch (error) {
@@ -298,6 +299,10 @@ adminRouter.post('/products', requireAdministrator, requireCsrf, async (req, res
       expires = req.body.expires_at ? new Date(req.body.expires_at) : null;
     if (expires && Number.isNaN(expires.getTime()))
       return res.status(422).json({ error: 'Enter a valid expiry date' });
+    const companyLimit = validateCompanyPassLimit(req.body.company_pass_limit ?? 2);
+    const requiresApproval = req.body.requires_approval === true || req.body.requires_approval === 'on';
+    if (requiresApproval && Number(req.body.member_count || 1) !== 1)
+      return res.status(422).json({ error: 'Shared approval links require one person per pass.' });
     const result = await query(
       "INSERT INTO commerce_products (code,kind,forum,name,description,regular_price_paise,sale_price_paise,currency,tax_rate,member_count,is_active,complimentary_token_hash,redemption_limit,expires_at,sort_order) VALUES (?,'delegate_pass',?,?,?,?,0,'INR',0,?,1,?,?,?,?)",
       [
@@ -313,6 +318,11 @@ adminRouter.post('/products', requireAdministrator, requireCsrf, async (req, res
         Number(req.body.sort_order) || 0,
       ],
     );
+    await query('UPDATE commerce_products SET requires_approval=?,company_pass_limit=? WHERE id=?', [
+      requiresApproval ? 1 : 0,
+      companyLimit,
+      result.insertId,
+    ]);
     await audit(req, 'create', 'complimentary_product', result.insertId, {
       code,
       forum,
@@ -325,6 +335,7 @@ adminRouter.post('/products', requireAdministrator, requireCsrf, async (req, res
       checkoutUrl: `/checkout/?pass=${encodeURIComponent(code)}&complimentary=${encodeURIComponent(secret)}`,
     });
   } catch (error) {
+    if (error.status) return res.status(error.status).json({ error: error.message });
     if (error.code === 'ER_DUP_ENTRY')
       return res.status(409).json({ error: 'That pass code already exists' });
     next(error);
@@ -654,6 +665,24 @@ adminRouter.put('/products/:id', requireAdministrator, requireCsrf, async (req, 
         ? null
         : Number(req.body.regular_price_paise);
     const sale = Number(req.body.sale_price_paise);
+    const [existingProduct] = await query(
+      'SELECT requires_approval,company_pass_limit FROM commerce_products WHERE id=?',
+      [req.params.id],
+    );
+    if (!existingProduct) return res.status(404).json({ error: 'Pass not found.' });
+    const companyLimit = validateCompanyPassLimit(
+      req.body.company_pass_limit ?? existingProduct.company_pass_limit ?? 2,
+    );
+    const approval =
+      req.body.requires_approval === undefined
+        ? Boolean(existingProduct.requires_approval)
+        : Boolean(req.body.requires_approval);
+    if (approval && (sale !== 0 || Number(req.body.member_count) !== 1))
+      return res.status(422).json({
+        error:
+          'Approval links must be free and include one person per pass (quantity is limited by the company maximum).',
+      });
+
     const tax = Number(req.body.tax_rate || 0);
     if (
       !String(req.body.name || '').trim() ||
@@ -677,7 +706,7 @@ adminRouter.put('/products/:id', requireAdministrator, requireCsrf, async (req, 
     if (expires && Number.isNaN(expires.getTime()))
       return res.status(422).json({ error: 'Enter a valid expiry date' });
     await query(
-      'UPDATE commerce_products SET name=?,description=?,regular_price_paise=?,sale_price_paise=?,tax_rate=?,member_count=?,is_active=?,redemption_limit=?,expires_at=?,inventory_limit=?,sort_order=? WHERE id=?',
+      'UPDATE commerce_products SET name=?,description=?,regular_price_paise=?,sale_price_paise=?,tax_rate=?,member_count=?,is_active=?,redemption_limit=?,expires_at=?,inventory_limit=?,sort_order=?,requires_approval=?,company_pass_limit=? WHERE id=?',
       [
         String(req.body.name).trim(),
         String(req.body.description || '').slice(0, 2000),
@@ -690,6 +719,8 @@ adminRouter.put('/products/:id', requireAdministrator, requireCsrf, async (req, 
         expires,
         inventoryLimit,
         Number(req.body.sort_order) || 0,
+        approval ? 1 : 0,
+        companyLimit,
         req.params.id,
       ],
     );
@@ -699,6 +730,7 @@ adminRouter.put('/products/:id', requireAdministrator, requireCsrf, async (req, 
     });
     res.json({ ok: true });
   } catch (error) {
+    if (error.status) return res.status(error.status).json({ error: error.message });
     next(error);
   }
 });
@@ -1149,8 +1181,17 @@ adminRouter.get('/registrations', requireAdmin, async (req, res, next) => {
     const status = req.query.payment_status;
     if (status !== undefined && !orderPaymentStatuses.includes(status))
       return res.status(422).json({ error: 'Invalid payment status.' });
+    const type = String(req.query.registration_type || '');
+    if (!['', 'complimentary', 'pending_approval', 'approved', 'rejected'].includes(type))
+      return res.status(422).json({ error: 'Invalid registration type.' });
+    const typeSql =
+      type === 'complimentary'
+        ? 'AND o.total_paise=0'
+        : type
+          ? `AND o.complimentary_approval='${type === 'pending_approval' ? 'pending' : type}'`
+          : '';
     const rows = await query(
-      `SELECT o.id,o.public_id,o.product_id,o.customer_name,o.company,o.email,o.phone,o.gstin,o.billing_address,o.total_paise,o.status,o.created_at,o.payment_method,o.payment_reference,o.payment_notes,o.paid_at,p.name AS product_name,p.forum,COUNT(DISTINCT oa.id) AS attendee_count,COUNT(DISTINCT dp.id) AS pass_count FROM commerce_orders o JOIN commerce_products p ON p.id=o.product_id LEFT JOIN order_attendees oa ON oa.order_id=o.id LEFT JOIN digital_passes dp ON dp.order_id=o.id WHERE o.archived_at IS NULL ${status ? 'AND o.status=?' : ''} GROUP BY o.id ORDER BY o.created_at DESC LIMIT 200`,
+      `SELECT o.id,o.public_id,o.product_id,o.complimentary_approval,o.quantity,o.customer_name,o.company,o.email,o.phone,o.gstin,o.billing_address,o.total_paise,o.status,o.created_at,o.payment_method,o.payment_reference,o.payment_notes,o.paid_at,p.name AS product_name,p.forum,COUNT(DISTINCT oa.id) AS attendee_count,COUNT(DISTINCT dp.id) AS pass_count FROM commerce_orders o JOIN commerce_products p ON p.id=o.product_id LEFT JOIN order_attendees oa ON oa.order_id=o.id LEFT JOIN digital_passes dp ON dp.order_id=o.id WHERE o.archived_at IS NULL ${status ? 'AND o.status=?' : ''} ${typeSql} GROUP BY o.id ORDER BY o.created_at DESC LIMIT 200`,
       status ? [status] : [],
     );
     res.json(rows);
@@ -1248,11 +1289,13 @@ adminRouter.post(
     try {
       const order = (
         await query(
-          'SELECT id,status,archived_at,award_application_id FROM commerce_orders WHERE id=? LIMIT 1',
+          'SELECT id,status,archived_at,award_application_id,complimentary_approval FROM commerce_orders WHERE id=? LIMIT 1',
           [req.params.id],
         )
       )[0];
       if (!order) return res.status(404).json({ error: 'Registration not found' });
+      if (order.complimentary_approval)
+        return res.status(409).json({ error: 'Use the complimentary approval action for this request.' });
       if (order.archived_at)
         return res.status(409).json({
           error: 'This unpaid duplicate was archived. Reconcile any actual payment before restoring it.',
@@ -1272,6 +1315,31 @@ adminRouter.post(
       res.json({ ok: true, email });
     } catch (error) {
       next(error);
+    }
+  },
+);
+adminRouter.post(
+  '/registrations/:id/complimentary/:action',
+  requireAdministrator,
+  requireCsrf,
+  async (req, res, next) => {
+    const db = await pool.getConnection();
+    try {
+      await db.beginTransaction();
+      await reviewComplimentary(db, Number(req.params.id), req.params.action, req.session.adminId);
+      await db.commit();
+      let email = null;
+      if (req.params.action === 'approve') {
+        await issuePassesForOrder(req.params.id);
+        email = await queuePassEmail(req.params.id);
+      }
+      res.json({ ok: true, email });
+    } catch (error) {
+      await db.rollback();
+      if (error.status) return res.status(error.status).json({ error: error.message });
+      next(error);
+    } finally {
+      db.release();
     }
   },
 );
