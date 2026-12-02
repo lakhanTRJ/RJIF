@@ -294,7 +294,7 @@ B.forEach(b=>{
 let LBL=[];const lblG=el('g',{},svg);
 function drawLabels(){
   lblG.innerHTML='';LBL=[];const groups={};
-  B.forEach(b=>{if(b.label){(groups[b.id]=groups[b.id]||[]).push(b);b.num.setAttribute('display','none');}});
+  B.forEach(b=>{b.num.removeAttribute('display');if(b.label){(groups[b.id]=groups[b.id]||[]).push(b);b.num.setAttribute('display','none');}});
   Object.values(groups).forEach(bs=>{const label=bs[0].label;
     const x1=Math.min(...bs.map(b=>b.bx)),y1=Math.min(...bs.map(b=>b.by)),x2=Math.max(...bs.map(b=>b.bx+b.bw)),y2=Math.max(...bs.map(b=>b.by+b.bh));
     const cx=(x1+x2)/2,cy=(y1+y2)/2,w=x2-x1,h=y2-y1,rot=h>w*1.15,long=(rot?h:w)-3,short=(rot?w:h)-2;
@@ -423,7 +423,7 @@ async function serviceRequest(endpoint,options={}){
 async function refreshBooths(){
   const rows=await serviceRequest('/booths');
   rows.forEach(row=>{const booth=byId(row.code);if(booth){booth.status=row.status==='reserved'?'held':row.status;booth.name=row.allocation_name||null;booth.label=booth.name;booth.details=row.details||'';booth.boothName=row.booth_name;booth.pricePaise=row.price_paise;booth.typeName=row.type_name;booth.sizeText=row.size_text;booth.includesText=row.includes_text;}});
-  bookingReady=true;paint();renderPick();
+  bookingReady=true;drawLabels();paint();renderPick();
 }
 function showBookingError(error){co.message=error.message;renderCo();}
 let razorpayScript;
