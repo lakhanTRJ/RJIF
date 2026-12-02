@@ -9,7 +9,13 @@ import { razorpayForOrder, validRazorpaySignature } from './razorpayAccounts.js'
 import { orderToken, verifyOrderToken } from './passService.js';
 import { assertGatewayUnpaid } from './unpaidDuplicates.js';
 import { detectMediaMime } from './mediaValidation.js';
-import { serviceBooking, serviceChecklist, serviceFileTypes, serviceError } from './serviceProviderRules.js';
+import {
+  serviceBooking,
+  serviceChecklist,
+  serviceFileTypes,
+  serviceError,
+  boothStatusAfterEdit,
+} from './serviceProviderRules.js';
 
 const privateRoot = path.resolve(config.uploadDir, '../service-provider-private');
 const hash = (value) => crypto.createHash('sha256').update(value).digest('hex');
@@ -336,7 +342,7 @@ export function mountServiceProviderAdmin(router, requireAdministrator, requireC
         }
       }
       await db.execute(
-        'UPDATE service_booths SET allocation_name=?,details=?,booth_name=?,price_paise=?,type_name=?,size_text=?,includes_text=? WHERE code=?',
+        'UPDATE service_booths SET allocation_name=?,details=?,booth_name=?,price_paise=?,type_name=?,size_text=?,includes_text=?,status=? WHERE code=?',
         [
           name || null,
           details || null,
@@ -345,6 +351,7 @@ export function mountServiceProviderAdmin(router, requireAdministrator, requireC
           fields.type_name,
           fields.size_text,
           fields.includes_text,
+          boothStatusAfterEdit(row, name),
           row.code,
         ],
       );
@@ -355,7 +362,7 @@ export function mountServiceProviderAdmin(router, requireAdministrator, requireC
           'service_booth_updated',
           'service_booth',
           row.code,
-          JSON.stringify({ allocation_name: name, details }),
+          JSON.stringify({ allocation_name: name, details, status: boothStatusAfterEdit(row, name) }),
         ],
       );
       await db.commit();

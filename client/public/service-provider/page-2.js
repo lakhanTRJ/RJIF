@@ -327,12 +327,13 @@ function paint(){
     b.g.classList.toggle('is-booked',b.status==='booked');
     b.g.classList.toggle('watching',b.watching>0&&b.status!=='booked');
     b.g.classList.toggle('is-sel',selected===b.id);
-    const hide=(filt!=='all'&&b.t!==filt)||(onlyOpen&&b.status!=='available');
+    const hide=(filt!=='all'&&b.t!==filt);
+    b.g.style.display=onlyOpen&&b.status==='booked'?'none':'';
     b.g.classList.toggle('dim',hide);
     b.g.style.setProperty('--h',(b.views/maxV*.75).toFixed(2));
     b.g.setAttribute('aria-label',`Booth ${b.id}${b.name?', '+b.name:''}, ${tier.name}, ${b.status==='booked'?'booked':b.status==='held'?'on hold':b.status==='sponsor'?'sponsor booth':'available'}${b.top?', recommended':''}`);
   });
-  LBL.forEach(l=>{l.g.style.opacity=l.bs[0].g.classList.contains('dim')?.18:1;});
+  LBL.forEach(l=>{l.g.style.display=l.bs.every(b=>b.g.style.display==='none')?'none':'';l.g.style.opacity=l.bs[0].g.classList.contains('dim')?.18:1;});
   const open=B.filter(b=>b.status==='available').length, booked=B.filter(b=>b.status==='booked').length;
   renderTop();
 }

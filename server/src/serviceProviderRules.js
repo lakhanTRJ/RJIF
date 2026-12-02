@@ -98,3 +98,9 @@ export function serviceChecklist(input) {
     },
   };
 }
+
+export function boothStatusAfterEdit(booth, companyName) {
+  if (String(companyName || '').trim()) return 'booked';
+  if (booth.active_booking_id) return booth.status;
+  return ['orange', 'purple'].includes(booth.tier) ? 'sponsor' : 'available';
+}

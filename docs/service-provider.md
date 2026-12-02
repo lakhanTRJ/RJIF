@@ -15,3 +15,5 @@ Validation: lint and production build; 61 standard tests passed with one opt-in 
 Administrators can edit a booth display/company name and plain-text details in the Booth details table. Edits use a popup and update the public selection panel; payment/availability status is preserved. Requires migration `028_service_booth_details.sql`.
 
 The Booths button opens the booth list in a popup. The editor includes booth name, price in rupees before GST, type, size and includes, along with company/display name and optional details. New checkout totals use the stored booth price; existing orders retain their original amounts. Requires migration `029_service_booth_fields.sql`.
+
+Migration 033 marks existing company-named booths without active booking links as booked. Saving a company name in admin now marks the booth booked for floor-plan colour and availability, without changing any payment status. Clearing an unlinked company name restores available/sponsor status according to its tier; clearing a linked booking label does not release the booking. Hide booked booths hides booked SVG booths and their company labels only, retaining unassigned orange/purple sponsor booths.

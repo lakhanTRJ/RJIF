@@ -67,12 +67,32 @@ test(
       const boothEdit = '/api/admin/service-provider/booths/BR-8';
       assert.equal((await publicClient.put(boothEdit).send({})).status, 401);
       assert.equal((await admin.put(boothEdit).send({})).status, 403);
-      assert.equal((await admin.put(boothEdit).set('X-CSRF-Token', csrf).send({ allocation_name: 'Preview display', booth_name: 'Booth BR-8', price: '75000.00', type_name: '6 ft booth', size_text: '6 ft square', includes_text: 'Table and chairs', details: '<b>Plain booth details</b>' })).status, 200);
+      assert.equal(
+        (
+          await admin
+            .put(boothEdit)
+            .set('X-CSRF-Token', csrf)
+            .send({
+              allocation_name: 'Preview display',
+              booth_name: 'Booth BR-8',
+              price: '75000.00',
+              type_name: '6 ft booth',
+              size_text: '6 ft square',
+              includes_text: 'Table and chairs',
+              details: '<b>Plain booth details</b>',
+            })
+        ).status,
+        200,
+      );
       const boothList = await publicClient.get('/api/public/service-provider/booths');
-      const edited = boothList.body.find(row => row.code === 'BR-8');
+      const edited = boothList.body.find((row) => row.code === 'BR-8');
       assert.equal(edited.allocation_name, 'Preview display');
       assert.equal(edited.details, '<b>Plain booth details</b>');
-      assert.equal(edited.status, 'available');
+      assert.equal(edited.status, 'booked');
+      assert.equal(
+        (await admin.put(boothEdit).set('X-CSRF-Token', csrf).send({ allocation_name: '' })).status,
+        200,
+      );
       assert.equal(edited.size_text, '6 ft square');
       assert.equal(Number(edited.price_paise), 7500000);
 
@@ -253,7 +273,9 @@ test(
       );
     } finally {
       global.fetch = nativeFetch;
-      await pool.execute("UPDATE service_booths SET details=NULL,size_text='6 ft × 6 ft',includes_text='Standard setup and branded backdrop · One table and two chairs · Two exhibitor passes' WHERE code='BR-8'");
+      await pool.execute(
+        "UPDATE service_booths SET details=NULL,size_text='6 ft × 6 ft',includes_text='Standard setup and branded backdrop · One table and two chairs · Two exhibitor passes' WHERE code='BR-8'",
+      );
       const [bookings] = await pool.execute(
         "SELECT id,booth_code FROM service_bookings WHERE email='person@service-preview.invalid'",
       );

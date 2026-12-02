@@ -142,8 +142,8 @@ function BoothEditor({ row, reload }) {
         <textarea name="details" rows="5" maxLength="3000" defaultValue={row.details || ''} />
       </label>
       <p>
-        These details appear when a visitor selects this booth. Saving does not change its payment or
-        availability status.
+        Adding a company name marks the booth as booked on the floor plan. Removing it reopens an unlinked
+        booth; booths with an active booking keep their allocation. Payment records are unchanged.
       </p>
       {message && <p role="status">{message}</p>}
       <button className="button small" disabled={busy}>
