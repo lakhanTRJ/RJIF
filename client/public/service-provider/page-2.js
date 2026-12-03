@@ -592,8 +592,6 @@ $('#catSample').onclick=()=>openLB('RJIF 2026 catalogue',CAT);
     s.innerHTML='';const cx=300, bw=w===8?300:226, x0=cx-bw/2, x1=cx+bw/2, top=40, base=238, fd=46;
     // floor
     el('polygon',{points:`${x0},${base} ${x1},${base} ${x1+fd},${base+50} ${x0-fd},${base+50}`,fill:'var(--surface-2)',stroke:'var(--line)'},s);
-    // side hoardings (8 ft)
-    if(w===8){[[x0,-1],[x1,1]].forEach(([x,d])=>el('polygon',{class:'hd',points:`${x},${top+10} ${x},${base} ${x+d*fd},${base+50} ${x+d*fd},${top+42}`,fill:'var(--red-deep)',opacity:.85},s));}
     // backdrop
     const bd=el('g',{class:'bd'},s);
     el('rect',{x:x0,y:top,width:bw,height:base-top,fill:'var(--red)',rx:2},bd);
@@ -616,11 +614,10 @@ $('#catSample').onclick=()=>openLB('RJIF 2026 catalogue',CAT);
     const dt=el('text',{x:cx,y:base+80,'text-anchor':'middle'},dm);dt.textContent=`${w} ft wide × 6 ft deep`;
     // markers
     const mk=[[1,cx-bw/2+26,top+26],[2,cx+70,base+30],[3,cx-52,base-74],[4,x1+fd+20+np*13,base-48]];
-    if(w===8)mk.push([5,x0-fd+8,top+80],[6,x1+fd-8,top+80]);
     mk.forEach(([n,x,y])=>{const g=el('g',{class:'mk'},s);el('circle',{cx:x,cy:y,r:12,fill:'var(--ink)',stroke:'var(--surface)','stroke-width':2},g);const t=el('text',{x,y:y+4,'text-anchor':'middle','font-size':12,'font-weight':800,fill:'var(--surface)'},g);t.textContent=n;});
     $$('#btKey li[data-only]').forEach(li=>li.classList.toggle('off',w!==8));
     $('#btPasses').textContent=w===8?'Three exhibitor passes':'Two exhibitor passes';
-    if(G){G.from('#boothSvg .bd',{scaleY:0,transformOrigin:'50% 100%',duration:.6,ease:'power3.out'});G.from('#boothSvg .hd',{opacity:0,duration:.5,delay:.3});
+    if(G){G.from('#boothSvg .bd',{scaleY:0,transformOrigin:'50% 100%',duration:.6,ease:'power3.out'});
       G.from('#boothSvg .tb, #boothSvg .ch',{y:14,opacity:0,duration:.45,stagger:.06,delay:.25});G.from('#boothSvg .ps > *',{opacity:0,duration:.3,stagger:.03,delay:.45});
       G.from('#boothSvg .mk',{scale:0,transformOrigin:'50% 50%',duration:.4,stagger:.06,delay:.6,ease:'back.out(2.5)'});}
   }
