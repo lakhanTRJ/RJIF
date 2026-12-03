@@ -32,10 +32,28 @@ export function validateManualRegistration(body, product) {
     address = text('billing_address', 2000);
   if (!customerName || !company || !emailValid(email) || !phone || !address)
     fail('Complete all customer and billing details.');
-  const subtotal = Number(product.sale_price_paise) * quantity;
+  const hasOverride =
+    body.unit_price_override !== undefined &&
+    body.unit_price_override !== null &&
+    body.unit_price_override !== '';
+  const overrideReason = text('price_override_reason', 500);
+  let unitPrice = Number(product.sale_price_paise);
+  if (hasOverride) {
+    const value = String(body.unit_price_override);
+    if (!/^\d+(?:\.\d{1,2})?$/.test(value))
+      fail('Enter a valid agreed price in rupees, with up to two decimals.');
+    unitPrice = Math.round(Number(value) * 100);
+    if (!Number.isSafeInteger(unitPrice) || unitPrice <= 0 || unitPrice > 1000000000)
+      fail('Agreed price must be greater than zero and no more than ₹1,00,00,000.');
+    if (!overrideReason) fail('Enter a reason for the agreed price override.');
+  }
+  const subtotal = unitPrice * quantity;
   const tax = Math.round((subtotal * Number(product.tax_rate)) / 100);
   const total = subtotal + tax;
-  if (Math.round(Number(body.amount_received) * 100) !== total)
+  if (
+    !/^\d+(?:\.\d{1,2})?$/.test(String(body.amount_received)) ||
+    Math.round(Number(body.amount_received) * 100) !== total
+  )
     fail('Amount received must equal the full total including GST.');
   const capacity = Number(product.member_count) * quantity;
   if (!Array.isArray(body.attendees) || body.attendees.length !== capacity)
@@ -65,11 +83,26 @@ export function validateManualRegistration(body, product) {
     email,
     phone,
     address,
+    unitPrice,
+    priceOverride: hasOverride
+      ? {
+          current_unit_price_paise: Number(product.sale_price_paise),
+          agreed_unit_price_paise: unitPrice,
+          reason: overrideReason,
+        }
+      : null,
     subtotal,
     tax,
     total,
     attendees,
     gstin: text('gstin', 40),
-    notes: text('payment_notes', 2000),
+    notes: [
+      hasOverride
+        ? `Admin agreed price: ₹${(unitPrice / 100).toFixed(2)} per pass unit before GST (current price ₹${(Number(product.sale_price_paise) / 100).toFixed(2)}). Reason: ${overrideReason}`
+        : '',
+      text('payment_notes', 2000),
+    ]
+      .filter(Boolean)
+      .join('\n'),
   };
 }

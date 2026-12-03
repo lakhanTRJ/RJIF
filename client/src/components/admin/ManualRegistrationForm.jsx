@@ -5,6 +5,8 @@ export default function ManualRegistrationForm({ onCreated }) {
   const [products, setProducts] = useState([]);
   const [productId, setProductId] = useState('');
   const [quantity, setQuantity] = useState(1);
+  const [overridePrice, setOverridePrice] = useState(false);
+  const [agreedPrice, setAgreedPrice] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
@@ -20,7 +22,10 @@ export default function ManualRegistrationForm({ onCreated }) {
   }, []);
   const product = products.find((p) => String(p.id) === productId);
   const capacity = product ? Number(product.member_count) * quantity : 0;
-  const subtotal = Number(product?.sale_price_paise || 0) * quantity;
+  const unitPrice = overridePrice
+    ? Math.round(Number(agreedPrice) * 100)
+    : Number(product?.sale_price_paise || 0);
+  const subtotal = unitPrice * quantity;
   const tax = Math.round((subtotal * Number(product?.tax_rate || 0)) / 100);
   const total = subtotal + tax;
   const money = (paise) =>
@@ -37,6 +42,8 @@ export default function ManualRegistrationForm({ onCreated }) {
           ...fields,
           product_id: productId,
           quantity,
+          unit_price_override: overridePrice ? agreedPrice : undefined,
+          price_override_reason: overridePrice ? fields.price_override_reason : undefined,
           paid_at: new Date(fields.paid_at).toISOString(),
           confirmed: fields.confirmed === 'on',
           idempotency_key: key,
@@ -82,7 +89,15 @@ export default function ManualRegistrationForm({ onCreated }) {
       )}
       <label>
         Pass type
-        <select required value={productId} onChange={(e) => setProductId(e.target.value)}>
+        <select
+          required
+          value={productId}
+          onChange={(e) => {
+            setProductId(e.target.value);
+            setOverridePrice(false);
+            setAgreedPrice('');
+          }}
+        >
           <option value="">Choose a pass</option>
           {products.map((p) => (
             <option key={p.id} value={p.id}>
@@ -102,6 +117,52 @@ export default function ManualRegistrationForm({ onCreated }) {
           onChange={(e) => setQuantity(Math.min(20, Math.max(1, Number(e.target.value) || 1)))}
         />
       </label>
+      {product && (
+        <fieldset>
+          <legend>Registration price</legend>
+          <p>
+            Current price: {money(Number(product.sale_price_paise))} per pass unit before GST. A pass unit
+            includes {product.member_count} attendee(s).
+          </p>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={overridePrice}
+              onChange={(e) => setOverridePrice(e.target.checked)}
+            />
+            Use an agreed offline price
+          </label>
+          {overridePrice && (
+            <>
+              <label>
+                Agreed price per pass unit before GST (₹)
+                <input
+                  type="number"
+                  min="0.01"
+                  max="10000000"
+                  step="0.01"
+                  required
+                  value={agreedPrice}
+                  onChange={(e) => setAgreedPrice(e.target.value)}
+                />
+              </label>
+              <label>
+                Reason for agreed price
+                <textarea
+                  name="price_override_reason"
+                  maxLength="500"
+                  required
+                  placeholder="Paid during the ₹6,000 offer via NEFT"
+                />
+              </label>
+              <p>
+                For the earlier Single Pass offer, enter 6000. GST is added automatically; the total is ₹7,080
+                for one pass at 18% GST. The public price stays unchanged.
+              </p>
+            </>
+          )}
+        </fieldset>
+      )}
       {product && (
         <p>
           <b>

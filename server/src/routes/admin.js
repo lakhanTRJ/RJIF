@@ -1129,7 +1129,12 @@ adminRouter.post('/registrations/manual', requireAdministrator, requireCsrf, asy
         'manual_payment_registration',
         'commerce_order',
         String(result.insertId),
-        JSON.stringify({ method: data.method, reference: data.reference, total_paise: data.total }),
+        JSON.stringify({
+          method: data.method,
+          reference: data.reference,
+          total_paise: data.total,
+          price_override: data.priceOverride,
+        }),
       ],
     );
     await connection.commit();

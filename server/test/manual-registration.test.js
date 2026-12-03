@@ -37,3 +37,60 @@ test('manual registrations require every attendee, confirmed funds and a valid p
   assert.throws(() => validateManualRegistration({ ...body(), quantity: 1.5 }, product), /Quantity/);
   assert.throws(() => validateManualRegistration({ ...body(), payment_reference: '' }, product), /reference/);
 });
+
+test('agreed offline price adds GST, scales by quantity and records the override', () => {
+  const input = {
+    ...body(),
+    unit_price_override: '6000',
+    price_override_reason: 'NEFT paid during offer',
+    amount_received: '7080',
+  };
+  const result = validateManualRegistration(input, product);
+  assert.equal(result.subtotal, 600000);
+  assert.equal(result.tax, 108000);
+  assert.equal(result.total, 708000);
+  assert.deepEqual(result.priceOverride, {
+    current_unit_price_paise: 750000,
+    agreed_unit_price_paise: 600000,
+    reason: 'NEFT paid during offer',
+  });
+  assert.match(result.notes, /NEFT paid during offer/);
+  assert.equal(product.sale_price_paise, 750000);
+  const multiple = validateManualRegistration(
+    { ...input, quantity: 2, amount_received: '14160', attendees: [...input.attendees, ...input.attendees] },
+    product,
+  );
+  assert.equal(multiple.total, 1416000);
+  assert.equal(multiple.attendees.length, 2);
+  assert.throws(
+    () => validateManualRegistration({ ...input, amount_received: '6000' }, product),
+    /full total/,
+  );
+});
+
+test('offline price overrides reject invalid prices, missing reasons and forged totals', () => {
+  const input = {
+    ...body(),
+    unit_price_override: '6000',
+    price_override_reason: 'Earlier offer',
+    amount_received: '7080',
+  };
+  for (const unit_price_override of ['0', '-1', 'NaN', 'Infinity', '6e3', '6000.001', '10000001', ' ']) {
+    assert.throws(() => validateManualRegistration({ ...input, unit_price_override }, product), {
+      status: 422,
+    });
+  }
+  assert.throws(
+    () => validateManualRegistration({ ...input, price_override_reason: ' ' }, product),
+    /reason/,
+  );
+  assert.throws(
+    () => validateManualRegistration({ ...input, amount_received: '7080.001' }, product),
+    /full total/,
+  );
+  assert.throws(() => validateManualRegistration({ ...input, confirmed: false }, product), /Confirm/);
+  assert.equal(
+    validateManualRegistration({ ...body(), subtotal: 1, tax: 0, total: 1 }, product).total,
+    885000,
+  );
+});
