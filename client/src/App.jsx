@@ -1,3 +1,5 @@
+import { lazy, Suspense } from 'react';
+const ProviderPortal = lazy(() => import('./pages/ProviderPortal.jsx'));
 import ForumVisibility from './components/ForumVisibility.jsx';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import PublicPage from './pages/PublicPage.jsx';
@@ -10,6 +12,14 @@ export default function App() {
     <ForumVisibility>
       <MetaPixel />
       <Routes>
+        <Route
+          path="/provider/*"
+          element={
+            <Suspense fallback={<p>Loading provider portal…</p>}>
+              <ProviderPortal />
+            </Suspense>
+          }
+        />
         <Route path="/admin/login" element={<AdminLogin />} />
         <Route path="/admin" element={<Navigate to="/admin/home" replace />} />
         <Route path="/admin/*" element={<AdminPanel />} />

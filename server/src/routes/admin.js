@@ -1,3 +1,4 @@
+import { mountProviderAccountAdmin } from '../providerLeads.js';
 import { optionalProductLimit } from '../productLimits.js';
 import { southForumVisible } from '../forumVisibility.js';
 import { reviewComplimentary, validateCompanyPassLimit } from '../complimentaryApprovals.js';
@@ -1945,3 +1946,5 @@ adminRouter.put('/articles/:id', requireAdmin, requireCsrf, async (req, res, nex
     db?.release();
   }
 });
+
+mountProviderAccountAdmin(adminRouter, requireAdministrator, requireCsrf);

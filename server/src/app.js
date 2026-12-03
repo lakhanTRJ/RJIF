@@ -1,3 +1,4 @@
+import { providerRouter } from './providerLeads.js';
 import { southForumVisible, isSouthForumPath } from './forumVisibility.js';
 import path from 'node:path';
 import fs from 'node:fs/promises';
@@ -97,10 +98,10 @@ export function createApp() {
   app.get('/api/ready', async (req, res) => {
     try {
       const [rows] = await pool.query(
-        "SELECT id FROM schema_migrations WHERE id IN ('021_razorpay_account_binding.sql','024_award_invitations.sql','025_speaker_event_year.sql','026_service_providers.sql','027_service_submission_optional_fields.sql','028_service_booth_details.sql','029_service_booth_fields.sql','030_complimentary_approvals.sql','031_complimentary_company_limits.sql','032_forum_visibility.sql','033_named_booths_booked.sql')",
+        "SELECT id FROM schema_migrations WHERE id IN ('021_razorpay_account_binding.sql','024_award_invitations.sql','025_speaker_event_year.sql','026_service_providers.sql','027_service_submission_optional_fields.sql','028_service_booth_details.sql','029_service_booth_fields.sql','030_complimentary_approvals.sql','031_complimentary_company_limits.sql','032_forum_visibility.sql','033_named_booths_booked.sql','034_provider_leads.sql')",
       );
       await fs.access(path.resolve(config.uploadDir));
-      if (rows.length !== 11) throw new Error('Database migrations are incomplete');
+      if (rows.length !== 12) throw new Error('Database migrations are incomplete');
       res.json({ status: 'ready' });
     } catch (error) {
       console.error(JSON.stringify({ level: 'error', type: 'readiness', message: error.message }));
@@ -109,6 +110,11 @@ export function createApp() {
   });
   app.use('/api/public', publicRouter);
   app.use('/api/admin', adminRouter);
+  app.use('/api/provider', providerRouter);
+  app.use('/provider', (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
   app.use('/media', express.static(path.resolve(config.uploadDir), { maxAge: '7d', immutable: false }));
   app.use('/assets', express.static(path.join(clientDist, 'assets'), { maxAge: '1y', immutable: true }));
   app.use(
@@ -190,9 +196,14 @@ export function createApp() {
             `${req.path}/${req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : ''}`,
           );
       }
-      let page = req.path.startsWith('/admin')
-        ? { path: req.path, title: 'RJIF Administration', seo_title: 'RJIF Administration' }
-        : await getPublishedPage(req.path);
+      let page =
+        req.path.startsWith('/admin') || req.path.startsWith('/provider')
+          ? {
+              path: req.path,
+              title: req.path.startsWith('/provider') ? 'Service Provider Leads' : 'RJIF Administration',
+              seo_title: req.path.startsWith('/provider') ? 'Service Provider Leads' : 'RJIF Administration',
+            }
+          : await getPublishedPage(req.path);
       if (!page && req.path.startsWith('/blog/')) {
         const slug = req.path.replace(/^\/blog\//, '').replace(/\/$/, '');
         const article = slug ? await getPublishedArticle(slug) : null;
@@ -208,7 +219,7 @@ export function createApp() {
           };
       }
       page = await currentSeoPage(page);
-      const status = page || req.path.startsWith('/admin') ? 200 : 404;
+      const status = page || req.path.startsWith('/admin') || req.path.startsWith('/provider') ? 200 : 404;
       const noindex = config.stagingNoindex || isUtilityPage(req.path) || status === 404;
       if (noindex) res.set('X-Robots-Tag', 'noindex, nofollow');
       res

@@ -420,7 +420,11 @@ function Checkout({ path }) {
               )}
               <label className="consent">
                 <input name="consent" type="checkbox" required />
-                <span>I agree to the terms, privacy, refund and cancellation policies.</span>
+                <span>
+                  I agree to the terms, privacy, refund and cancellation policies. If I allow an exhibitor to
+                  scan my delegate pass, my name, company, email and mobile will be shared with that exhibitor
+                  for follow-up.
+                </span>
               </label>
               <button
                 className="ref-button checkout-submit"

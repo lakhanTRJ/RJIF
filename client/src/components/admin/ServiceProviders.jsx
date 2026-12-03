@@ -1,3 +1,4 @@
+import ProviderAccounts from './ProviderAccounts.jsx';
 import { useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import DetailsPopup from './DetailsPopup.jsx';
@@ -164,6 +165,7 @@ export default function ServiceProviders() {
   }, []);
   return (
     <section>
+      <ProviderAccounts booths={data.booths} />
       {error && <p role="alert">{error}</p>}
       <DetailsPopup title="Booth details" label="Booths">
         <div className="table-wrap">
