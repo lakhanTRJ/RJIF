@@ -224,7 +224,6 @@ export function SiteHeader({ path, section = 'conference' }) {
             : [
                 ['Speakers', '#speakers'],
                 ['Agenda', '#agenda'],
-                ['Watch', '#watch'],
                 ['Delegate Pass', '#passes'],
                 ['Contact Us', '#contact'],
               ];
