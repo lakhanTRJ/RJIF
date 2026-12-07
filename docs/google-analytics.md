@@ -1,0 +1,9 @@
+# Google Analytics
+
+GA4 measurement ID: G-S0CVYCPBYK. App GoogleAnalytics component loads the Google tag only on the production domain’s public pages. It queues manual page_view events for React route changes and deduplicates same-path/hash navigation. URL and referrer overrides omit query strings and fragments. Local/staging traffic, admin, provider, service-provider handbook, checkout, account, registration, delegate-pass, and private invitation links are excluded. The Google Analytics disable flag blocks collection while visiting an excluded route after public navigation. Google signals/ad personalization are off. No customer fields or payment events are sent.
+
+Before enabling production: Google Analytics → Admin → Data streams → website → Enhanced measurement: turn OFF enhanced measurement, because pageviews are managed by the app. In particular, automatic browser-history pageviews must be disabled to avoid duplicate counts. Leaving automatic form/click measurement enabled could collect metadata outside the app’s explicit event allowlist. No changes to the GA account have been made by this code.
+
+Both application Helmet CSP and the production Apache virtual-host CSP must permit Google Analytics. Add https://www.googletagmanager.com to script-src; https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com to connect-src; and https://*.google-analytics.com https://www.googletagmanager.com to img-src. Change only the RJIF production virtual host, never the global Gemgold policy. Do not add unsafe-inline or unsafe-eval for this integration.
+
+After deployment, verify consent/account settings as appropriate, then open a public page and check the browser network request to gtag/js plus g/collect for this measurement ID and the GA Realtime report. No localhost data is sent. A successful build does not prove that Google received events or that the Apache policy is updated.

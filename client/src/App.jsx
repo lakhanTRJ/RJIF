@@ -6,11 +6,13 @@ import PublicPage from './pages/PublicPage.jsx';
 import AdminLogin from './pages/AdminLogin.jsx';
 import AdminPanel from './pages/AdminPanel.jsx';
 import MetaPixel from './components/MetaPixel.jsx';
+import GoogleAnalytics from './components/GoogleAnalytics.jsx';
 
 export default function App() {
   return (
     <ForumVisibility>
       <MetaPixel />
+      <GoogleAnalytics />
       <Routes>
         <Route
           path="/provider/*"

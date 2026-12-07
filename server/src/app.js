@@ -49,14 +49,29 @@ export function createApp() {
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
-          imgSrc: ["'self'", 'data:', 'https://i.ytimg.com', 'https://www.facebook.com'],
+          imgSrc: [
+            "'self'",
+            'data:',
+            'https://i.ytimg.com',
+            'https://www.facebook.com',
+            'https://*.google-analytics.com',
+            'https://www.googletagmanager.com',
+          ],
           styleSrc: ["'self'", "'unsafe-inline'"],
-          scriptSrc: ["'self'", 'https://checkout.razorpay.com', 'https://connect.facebook.net'],
+          scriptSrc: [
+            "'self'",
+            'https://checkout.razorpay.com',
+            'https://connect.facebook.net',
+            'https://www.googletagmanager.com',
+          ],
           connectSrc: [
             "'self'",
             'https://api.razorpay.com',
             'https://connect.facebook.net',
             'https://www.facebook.com',
+            'https://*.google-analytics.com',
+            'https://*.analytics.google.com',
+            'https://www.googletagmanager.com',
           ],
           frameSrc: [
             "'self'",
