@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
 import PDFDocument from 'pdfkit';
 import nodemailer from 'nodemailer';
@@ -134,13 +135,25 @@ export async function passPdf(pass) {
     doc.on('data', (c) => chunks.push(c));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
-    doc.rect(0, 0, doc.page.width, 120).fill('#c91622');
-    doc
-      .fillColor('#fff')
-      .fontSize(22)
-      .text(pass.forum === 'south' ? 'Retail Jeweller South Forum' : 'Retail Jeweller India Forum', 40, 38, {
-        align: 'center',
-      });
+    if (pass.forum === 'south') {
+      doc.rect(0, 0, doc.page.width, 120).fill('#c91622');
+      doc.fillColor('#fff').fontSize(22).text('Retail Jeweller South Forum', 40, 38, { align: 'center' });
+    } else {
+      doc.rect(0, 0, doc.page.width, 120).fill('#fff');
+      doc.image(
+        fileURLToPath(
+          new URL('../../client/public/reference/2027/india-forum-pass-logo.png', import.meta.url),
+        ),
+        40,
+        12,
+        { fit: [doc.page.width - 80, 96], align: 'center', valign: 'center' },
+      );
+      doc
+        .moveTo(40, 123)
+        .lineTo(doc.page.width - 40, 123)
+        .lineWidth(2)
+        .stroke('#c91622');
+    }
     doc
       .fillColor('#171717')
       .fontSize(12)
@@ -152,12 +165,31 @@ export async function passPdf(pass) {
       .text(pass.company || '', 40, 215, { align: 'center' });
     doc.image(qr, (doc.page.width - 210) / 2, 245, { width: 210 });
     doc.fillColor('#171717').fontSize(11).text(pass.pass_number, 40, 465, { align: 'center' });
+    const footerTop = 505;
+    doc.rect(0, footerTop, doc.page.width, doc.page.height - footerTop).fill('#c91622');
+    doc.page.margins.bottom = 0;
+    doc
+      .fillColor('#fff')
+      .fontSize(11)
+      .text('retailjewellerindiaforum.com', 40, footerTop + 15, {
+        width: doc.page.width - 80,
+        align: 'center',
+        lineBreak: false,
+        link: 'https://retailjewellerindiaforum.com/',
+      });
     doc
       .fontSize(10)
-      .fillColor('#555')
-      .text(`${pass.event_date || ''}${pass.event_location ? `  •  ${pass.event_location}` : ''}`, 40, 490, {
+      .text(pass.event_date || '', 40, footerTop + 38, {
+        width: doc.page.width - 80,
         align: 'center',
+        lineBreak: false,
       });
+    doc.text(pass.event_location || '', 40, footerTop + 56, {
+      width: doc.page.width - 80,
+      align: 'center',
+      height: 25,
+      ellipsis: true,
+    });
     doc.end();
   });
 }

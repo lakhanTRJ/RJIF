@@ -23,8 +23,16 @@ function DelegatePass({ path }) {
           </div>
         ) : (
           <article className="digital-pass">
-            <header>
-              <p>Retail Jeweller {state.pass.forum === 'south' ? 'South' : 'India'} Forum</p>
+            <header className={state.pass.forum === 'south' ? '' : 'pass-logo-header'}>
+              {state.pass.forum === 'south' ? (
+                <p>Retail Jeweller South Forum</p>
+              ) : (
+                <img
+                  className="pass-forum-logo"
+                  src="/reference/2027/india-forum-pass-logo.png"
+                  alt="13th Retail Jeweller India Forum 2027"
+                />
+              )}
               <b>DELEGATE PASS</b>
             </header>
             <h1>{state.pass.full_name || 'Delegate'}</h1>
@@ -34,22 +42,17 @@ function DelegatePass({ path }) {
               alt="Delegate entry QR code"
             />
             <code>{state.pass.pass_number}</code>
-            <dl>
-              <div>
-                <dt>Date</dt>
-                <dd>{state.pass.event_date}</dd>
-              </div>
-              <div>
-                <dt>Location</dt>
-                <dd>{state.pass.event_location}</dd>
-              </div>
-            </dl>
             <strong className={`pass-state ${state.pass.status}`}>
               {state.pass.status.replace('_', ' ')}
             </strong>
             <a className="ref-button" href={`/api/public/passes/${encodeURIComponent(token)}/pdf`}>
               Download PDF pass
             </a>
+            <div className="pass-footer-band">
+              <a href="https://retailjewellerindiaforum.com/">retailjewellerindiaforum.com</a>
+              <p>{state.pass.event_date}</p>
+              <p>{state.pass.event_location}</p>
+            </div>
           </article>
         )}
       </main>

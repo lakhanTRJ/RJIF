@@ -68,3 +68,37 @@
   background: var(--digital-pass-header-background);
   color: var(--digital-pass-header-text);
 }
+
+.reference-site .digital-pass header.pass-logo-header {
+  background: #fff;
+  color: #c91622;
+  border-bottom: 3px solid #c91622;
+}
+.digital-pass .pass-forum-logo {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: 125px;
+  object-fit: contain;
+  margin: 0 auto 18px;
+}
+
+.reference-site .digital-pass .pass-footer-band {
+  margin: 26px -42px -40px;
+  padding: 22px 20px;
+  background: #c91622;
+  color: #fff;
+}
+.reference-site .digital-pass .pass-footer-band a {
+  display: block;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.reference-site .digital-pass .pass-footer-band p {
+  margin: 8px 0 0;
+  color: #fff;
+  font-size: 15px;
+  line-height: 1.5;
+}
