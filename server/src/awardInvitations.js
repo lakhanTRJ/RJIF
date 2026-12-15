@@ -189,6 +189,7 @@ export function mountAwardInvitationPublic(router) {
         feeWaived: Boolean(invite.fee_waived),
         email: invite.email,
         used: Boolean(invite.application_id),
+        confirmed: Boolean(invite.fee_waived && invite.status === 'paid' && !invite.archived_at),
         checkoutUrl:
           invite.status === 'payment_pending' && !invite.archived_at ? checkoutUrl(invite.public_id) : null,
       });
@@ -196,7 +197,7 @@ export function mountAwardInvitationPublic(router) {
   );
 }
 
-export async function lockAwardInvitation(db, proof, email, eventYear) {
+export async function lockAwardInvitation(db, proof, email, eventYear, allowCompletedWaiver = false) {
   if (!proof || proof.verifiedUntil <= Date.now()) throw invalid();
   const [[invite]] = await db.execute(
     `SELECT i.id,i.email,i.fee_waived,i.application_id,a.public_id,a.status,a.archived_at
@@ -205,10 +206,16 @@ export async function lockAwardInvitation(db, proof, email, eventYear) {
     [proof.id, eventYear],
   );
   if (!invite || invite.email !== email) throw invalid();
-  if (invite.application_id && (invite.status !== 'payment_pending' || invite.archived_at))
+  if (
+    invite.application_id &&
+    (invite.archived_at ||
+      (invite.status !== 'payment_pending' &&
+        !(allowCompletedWaiver && invite.fee_waived && invite.status === 'paid')))
+  )
     throw fail(409, 'This invitation has already been used.');
   return {
     id: invite.id,
+    applicationId: invite.application_id,
     feeWaived: Boolean(invite.fee_waived),
     checkoutUrl: invite.application_id ? checkoutUrl(invite.public_id) : null,
   };

@@ -51,3 +51,54 @@ test('a waiver produces zero fee and GST while standard and subscriber pricing r
   assert.throws(() => awardPricing(5000000, 18, 100));
   assert.throws(() => waivedAwardPricing(0, 18));
 });
+
+test('free invitations register directly, queue one price-free confirmation and reuse the same registration', async () => {
+  const { registerWaivedAward } = await import('../src/awardWaiverRegistration.js');
+  let previous;
+  const writes = [];
+  const db = {
+    async execute(sql, params = []) {
+      assert.equal((sql.match(/\?/g) || []).length, params.length);
+      if (sql.startsWith('SELECT * FROM award_applications'))
+        return [
+          [
+            {
+              ...application,
+              public_id: 'reference',
+              status: previous ? 'paid' : 'payment_pending',
+              full_name: 'Recipient',
+              company: 'Company',
+              mobile: '9999999999',
+              gstin: null,
+              billing_address: null,
+              categories: '["Category A"]',
+            },
+          ],
+        ];
+      if (sql.startsWith('SELECT id,total_paise')) return [previous ? [previous] : []];
+      if (sql.startsWith('SELECT * FROM commerce_products'))
+        return [[{ id: 3, sale_price_paise: 5000000, tax_rate: 18, currency: 'INR' }]];
+      writes.push({ sql, params });
+      if (sql.startsWith('INSERT INTO commerce_orders')) {
+        assert.equal(params[9], '');
+        previous = { id: 4, status: 'paid', total_paise: 0 };
+        return [{ insertId: 4 }];
+      }
+      return [{ affectedRows: 1 }];
+    },
+  };
+  const invite = { feeWaived: true, applicationId: 12 };
+  const result = await registerWaivedAward(db, invite, 12);
+  assert.deepEqual(result, { applicationId: 'reference', status: 'confirmed' });
+  assert.equal(result.checkoutUrl, undefined);
+  const email = JSON.parse(writes.find((write) => write.sql.startsWith('INSERT INTO email_jobs')).params[3]);
+  assert.match(email.text, /Category A/);
+  assert.doesNotMatch(email.text, /50000|50,000|GST|price|payment/i);
+  assert.deepEqual(await registerWaivedAward(db, invite, 12), result);
+  assert.equal(writes.filter((write) => write.sql.startsWith('INSERT INTO commerce_orders')).length, 1);
+  assert.equal(writes.filter((write) => write.sql.startsWith('INSERT INTO email_jobs')).length, 1);
+  await assert.rejects(registerWaivedAward(db, { feeWaived: false, applicationId: 12 }, 12), { status: 403 });
+  await assert.rejects(registerWaivedAward(db, { feeWaived: true, applicationId: 13 }, 12), { status: 403 });
+  previous = { id: 4, status: 'payment_created', total_paise: 5900000 };
+  await assert.rejects(registerWaivedAward(db, invite, 12), { status: 409 });
+});

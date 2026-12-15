@@ -74,6 +74,7 @@ export default function BusinessExcellencePage({ path, ui }) {
   const [message, setMessage] = useState('');
   const [subscriber, setSubscriber] = useState({ claim: false, verified: false });
   const [invite, setInvite] = useState(null);
+  const [confirmation, setConfirmation] = useState(null);
   const inviteOnly =
     content.registrationMode !== 'public' ||
     Boolean(new URLSearchParams(window.location.hash.slice(1)).get('invite')) ||
@@ -120,6 +121,10 @@ export default function BusinessExcellencePage({ path, ui }) {
           claim_subscriber_discount: !invite?.feeWaived && subscriber.claim && subscriber.verified,
         }),
       });
+      if (result.status === 'confirmed') {
+        setConfirmation(result);
+        return;
+      }
       window.location.assign(result.checkoutUrl);
     } catch (error) {
       setMessage(error.message);
@@ -179,15 +184,53 @@ export default function BusinessExcellencePage({ path, ui }) {
         ))}
       </section>
       <section className="award-form" id="categories">
-        {inviteOnly && !invite?.verified ? (
+        {confirmation || invite?.confirmed ? (
+          <div role="status" className="award-contact-grid">
+            <div className="wide">
+              <h2>Registration confirmed</h2>
+              <p>Thank you. Your Business Excellence Awards registration has been submitted successfully.</p>
+              {confirmation?.applicationId && <p>Application reference: {confirmation.applicationId}</p>}
+            </div>
+          </div>
+        ) : inviteOnly && !invite?.verified ? (
           <AwardInvitationAccess onAccess={setInvite} />
         ) : inviteOnly && invite.used ? (
           <div>
             <h2>Application already submitted</h2>
-            {invite.checkoutUrl && (
-              <a className="ref-button" href={invite.checkoutUrl}>
-                Resume payment
-              </a>
+            {invite.feeWaived && invite.checkoutUrl ? (
+              <>
+                <button
+                  className="ref-button"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    setMessage('');
+                    try {
+                      const id = new URL(invite.checkoutUrl, window.location.origin).searchParams.get(
+                        'application',
+                      );
+                      setConfirmation(
+                        await api(`/public/award-applications/${encodeURIComponent(id)}/register`, {
+                          method: 'POST',
+                        }),
+                      );
+                    } catch (error) {
+                      setMessage(error.message);
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  {busy ? 'Submitting…' : 'Register'}
+                </button>
+                {message && <p role="alert">{message}</p>}
+              </>
+            ) : (
+              invite.checkoutUrl && (
+                <a className="ref-button" href={invite.checkoutUrl}>
+                  Resume payment
+                </a>
+              )
             )}
           </div>
         ) : (
@@ -313,7 +356,7 @@ export default function BusinessExcellencePage({ path, ui }) {
                     Back
                   </button>
                   <button className="ref-button" disabled={busy}>
-                    {busy ? 'Saving…' : 'Proceed to Payment'}
+                    {busy ? 'Submitting…' : invite?.feeWaived ? 'Register' : 'Proceed to Payment'}
                   </button>
                 </div>
               </form>

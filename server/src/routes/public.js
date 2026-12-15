@@ -1,3 +1,4 @@
+import { registerWaivedAward } from '../awardWaiverRegistration.js';
 import { southForumVisible, isSouthForumPath } from '../forumVisibility.js';
 import { companyKey, checkCompanyCapacity } from '../complimentaryApprovals.js';
 import { Router } from 'express';
@@ -956,9 +957,14 @@ publicRouter.post('/award-applications', awardLimiter, async (req, res, next) =>
       });
     const invitation =
       registrationMode === 'invite_only' || req.session.awardInviteProof?.verifiedUntil > Date.now()
-        ? await lockAwardInvitation(db, req.session.awardInviteProof, email, eventYear)
+        ? await lockAwardInvitation(db, req.session.awardInviteProof, email, eventYear, true)
         : null;
     if (invitation?.feeWaived) proof = null;
+    if (invitation?.feeWaived && invitation.applicationId) {
+      const result = await registerWaivedAward(db, invitation, invitation.applicationId);
+      await db.commit();
+      return res.json(result);
+    }
     if (invitation?.checkoutUrl) {
       await db.rollback();
       return res.json({ checkoutUrl: invitation.checkoutUrl });
@@ -1042,6 +1048,16 @@ publicRouter.post('/award-applications', awardLimiter, async (req, res, next) =>
         application.insertId,
         invitation.id,
       ]);
+    if (invitation?.feeWaived) {
+      const result = await registerWaivedAward(
+        db,
+        { ...invitation, applicationId: application.insertId },
+        application.insertId,
+      );
+      await db.commit();
+      delete req.session.subscriberProof;
+      return res.status(201).json(result);
+    }
     await db.commit();
     delete req.session.subscriberProof;
     res.status(201).json({
@@ -1049,6 +1065,37 @@ publicRouter.post('/award-applications', awardLimiter, async (req, res, next) =>
       status: 'payment_pending',
       checkoutUrl: `/checkout/?pass=awards-registration&application=${encodeURIComponent(publicId)}`,
     });
+  } catch (error) {
+    await db.rollback();
+    if (error.status) return res.status(error.status).json({ error: error.message });
+    next(error);
+  } finally {
+    db.release();
+  }
+});
+
+publicRouter.post('/award-applications/:id/register', awardLimiter, async (req, res, next) => {
+  const db = await pool.getConnection();
+  try {
+    await db.beginTransaction();
+    const [[application]] = await db.execute(
+      'SELECT * FROM award_applications WHERE public_id=? FOR UPDATE',
+      [req.params.id],
+    );
+    if (!application) throw Object.assign(new Error('Application not found.'), { status: 404 });
+    const { eventYear } = await currentAwardRegistration(db, true);
+    if (Number(application.event_year) !== eventYear)
+      throw Object.assign(new Error('This invitation belongs to a previous event.'), { status: 409 });
+    const invitation = await lockAwardInvitation(
+      db,
+      req.session.awardInviteProof,
+      application.email,
+      eventYear,
+      true,
+    );
+    const result = await registerWaivedAward(db, invitation, application.id);
+    await db.commit();
+    res.json(result);
   } catch (error) {
     await db.rollback();
     if (error.status) return res.status(error.status).json({ error: error.message });
