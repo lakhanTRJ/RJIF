@@ -1,5 +1,5 @@
 import { mountProviderAccountAdmin } from '../providerLeads.js';
-import { optionalProductLimit } from '../productLimits.js';
+import { optionalProductLimit, requirePositiveAwardFee } from '../productLimits.js';
 import { southForumVisible } from '../forumVisibility.js';
 import { reviewComplimentary, validateCompanyPassLimit } from '../complimentaryApprovals.js';
 import { Router } from 'express';
@@ -691,17 +691,19 @@ adminRouter.put('/products/:id', requireAdministrator, requireCsrf, async (req, 
         : Number(req.body.regular_price_paise);
     const sale = Number(req.body.sale_price_paise);
     const [existingProduct] = await query(
-      'SELECT requires_approval,company_pass_limit FROM commerce_products WHERE id=?',
+      'SELECT kind,requires_approval,company_pass_limit FROM commerce_products WHERE id=?',
       [req.params.id],
     );
     if (!existingProduct) return res.status(404).json({ error: 'Pass not found.' });
+    requirePositiveAwardFee(existingProduct.kind, sale);
     const companyLimit = validateCompanyPassLimit(
       req.body.company_pass_limit ?? existingProduct.company_pass_limit ?? 2,
     );
     const approval =
-      req.body.requires_approval === undefined
+      existingProduct.kind === 'delegate_pass' &&
+      (req.body.requires_approval === undefined
         ? Boolean(existingProduct.requires_approval)
-        : Boolean(req.body.requires_approval);
+        : Boolean(req.body.requires_approval));
     if (approval && (sale !== 0 || Number(req.body.member_count) !== 1))
       return res.status(422).json({
         error:

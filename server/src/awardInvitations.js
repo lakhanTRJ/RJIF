@@ -33,7 +33,7 @@ export function mountAwardInvitationAdmin(router, requireAdministrator, requireC
     requireAdministrator,
     route(async (req, res) => {
       const invitations = await query(
-        'SELECT id,email,event_year,expires_at,revoked_at,application_id,expires_at<=NOW() AS expired FROM award_invitations ORDER BY id DESC LIMIT 100',
+        'SELECT id,email,event_year,fee_waived,waiver_reason,expires_at,revoked_at,application_id,expires_at<=NOW() AS expired FROM award_invitations ORDER BY id DESC LIMIT 100',
       );
       res.json(invitations);
     }),
@@ -48,11 +48,15 @@ export function mountAwardInvitationAdmin(router, requireAdministrator, requireC
         .toLowerCase();
       if (email.length > 255 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
         throw fail(422, 'Enter a valid recipient email address.');
+      const waived = req.body?.fee_waived === true;
+      const reason = String(req.body?.waiver_reason || '').trim();
+      if (waived && (!reason || reason.length > 500))
+        throw fail(422, 'Enter a waiver reason (up to 500 characters).');
       const token = crypto.randomBytes(32).toString('base64url');
       const year = await currentAwardYear(pool);
       await query(
-        'INSERT INTO award_invitations (token_hash,email,event_year,expires_at) VALUES (?,?,?,NOW() + INTERVAL 7 DAY)',
-        [hash(token), email, year],
+        'INSERT INTO award_invitations (token_hash,email,event_year,fee_waived,waiver_reason,expires_at) VALUES (?,?,?,?,?,NOW() + INTERVAL 7 DAY)',
+        [hash(token), email, year, waived ? 1 : 0, waived ? reason : null],
       );
       res.status(201).json({
         url: `${config.publicOrigin.replace(/\/$/, '')}/business-excellence-awards/#invite=${token}`,
@@ -174,7 +178,7 @@ export function mountAwardInvitationPublic(router) {
       const proof = req.session.awardInviteProof;
       if (!proof || proof.verifiedUntil <= Date.now()) return res.json({ verified: false });
       const [invite] = await query(
-        `SELECT i.email,i.application_id,a.public_id,a.status,a.archived_at FROM award_invitations i
+        `SELECT i.email,i.fee_waived,i.application_id,a.public_id,a.status,a.archived_at FROM award_invitations i
        LEFT JOIN award_applications a ON a.id=i.application_id
        WHERE i.id=? AND i.event_year=? AND i.revoked_at IS NULL AND i.expires_at>NOW()`,
         [proof.id, await currentAwardYear(pool)],
@@ -182,6 +186,7 @@ export function mountAwardInvitationPublic(router) {
       if (!invite) return res.json({ verified: false });
       res.json({
         verified: true,
+        feeWaived: Boolean(invite.fee_waived),
         email: invite.email,
         used: Boolean(invite.application_id),
         checkoutUrl:
@@ -194,7 +199,7 @@ export function mountAwardInvitationPublic(router) {
 export async function lockAwardInvitation(db, proof, email, eventYear) {
   if (!proof || proof.verifiedUntil <= Date.now()) throw invalid();
   const [[invite]] = await db.execute(
-    `SELECT i.id,i.email,i.application_id,a.public_id,a.status,a.archived_at
+    `SELECT i.id,i.email,i.fee_waived,i.application_id,a.public_id,a.status,a.archived_at
      FROM award_invitations i LEFT JOIN award_applications a ON a.id=i.application_id
      WHERE i.id=? AND i.event_year=? AND i.revoked_at IS NULL AND i.expires_at>NOW() FOR UPDATE`,
     [proof.id, eventYear],
@@ -202,5 +207,28 @@ export async function lockAwardInvitation(db, proof, email, eventYear) {
   if (!invite || invite.email !== email) throw invalid();
   if (invite.application_id && (invite.status !== 'payment_pending' || invite.archived_at))
     throw fail(409, 'This invitation has already been used.');
-  return { id: invite.id, checkoutUrl: invite.application_id ? checkoutUrl(invite.public_id) : null };
+  return {
+    id: invite.id,
+    feeWaived: Boolean(invite.fee_waived),
+    checkoutUrl: invite.application_id ? checkoutUrl(invite.public_id) : null,
+  };
+}
+
+// A client-supplied discount never authorizes a waiver. Recheck the bound invitation.
+export async function awardWaiver(db, proof, application, email = application.email) {
+  const [[invite]] = await db.execute(
+    'SELECT id,fee_waived FROM award_invitations WHERE application_id=? FOR UPDATE',
+    [application.id],
+  );
+  if (!invite?.fee_waived) return false;
+  const access = await lockAwardInvitation(db, proof, email, application.event_year);
+  if (access.id !== invite.id || email !== application.email) throw invalid();
+  return true;
+}
+
+export function waivedAwardPricing(price, taxRate) {
+  const base = Number(price);
+  if (!Number.isSafeInteger(base) || base <= 0 || !Number.isFinite(Number(taxRate)) || Number(taxRate) < 0)
+    throw fail(422, 'Invalid standard awards fee.');
+  return { base, discountPercent: 100, discount: base, subtotal: 0, tax: 0, total: 0, feeWaived: true };
 }

@@ -9,3 +9,13 @@ export function optionalProductLimit(value, label = 'Limit') {
   }
   return number;
 }
+
+export function requirePositiveAwardFee(kind, price) {
+  if (kind === 'award_fee' && (!Number.isSafeInteger(price) || price <= 0))
+    throw Object.assign(
+      new Error(
+        'The standard awards fee must be greater than zero. Free registrations for selected companies require a separate fee waiver.',
+      ),
+      { status: 422 },
+    );
+}

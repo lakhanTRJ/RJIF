@@ -1551,7 +1551,7 @@ export default function AdminPanel() {
                   <h3>
                     {p.forum}: {p.code}
                   </h3>
-                  {Number(p.sale_price_paise) === 0 && (
+                  {p.kind === 'delegate_pass' && Number(p.sale_price_paise) === 0 && (
                     <p>
                       {p.redemption_count || 0} of {p.redemption_limit || 'unlimited'} redeemed. The secure
                       share link is intentionally not stored.
@@ -1591,16 +1591,45 @@ export default function AdminPanel() {
                         Regenerate invitation link
                       </button>
                     )}
+                  {p.kind === 'award_fee' && (
+                    <label>
+                      Awards fee before GST (₹)
+                      <input
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        required
+                        value={p.sale_price_paise === '' ? '' : Number(p.sale_price_paise) / 100}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          setProducts(
+                            products.map((row, i) =>
+                              i === index
+                                ? {
+                                    ...row,
+                                    sale_price_paise: value === '' ? '' : Math.round(Number(value) * 100),
+                                  }
+                                : row,
+                            ),
+                          );
+                        }}
+                      />
+                      <small>
+                        Enter 50000 for ₹50,000 before GST. This is the standard fee for all regular
+                        applications.
+                      </small>
+                    </label>
+                  )}
                   {[
                     ['Name', 'name'],
                     ['Description', 'description', 'textarea'],
                     ['Regular price (paise)', 'regular_price_paise', 'number'],
-                    ['Sale price (paise)', 'sale_price_paise', 'number'],
+                    ...(p.kind === 'award_fee' ? [] : [['Sale price (paise)', 'sale_price_paise', 'number']]),
                     ['Tax rate %', 'tax_rate', 'number'],
                     ['Included members', 'member_count', 'number'],
                     ['Inventory limit', 'inventory_limit', 'number'],
                     ['Redemption limit', 'redemption_limit', 'number'],
-                    ...(Number(p.sale_price_paise) === 0
+                    ...(p.kind === 'delegate_pass' && Number(p.sale_price_paise) === 0
                       ? [['Maximum passes per company', 'company_pass_limit', 'number']]
                       : []),
                     ['Expiry', 'expires_at', 'datetime-local'],
@@ -1616,7 +1645,7 @@ export default function AdminPanel() {
                       }
                     />
                   ))}
-                  {Number(p.sale_price_paise) === 0 && (
+                  {p.kind === 'delegate_pass' && Number(p.sale_price_paise) === 0 && (
                     <label className="check">
                       <input
                         type="checkbox"

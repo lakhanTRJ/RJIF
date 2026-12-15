@@ -18,7 +18,12 @@ import {
 import { awardPricing } from '../../../client/src/awardPricing.js';
 import { speakerEditions } from '../speakerEditions.js';
 import { mountServiceProviderPublic, finalizeServicePayment } from '../serviceProviders.js';
-import { lockAwardInvitation, mountAwardInvitationPublic } from '../awardInvitations.js';
+import {
+  awardWaiver,
+  waivedAwardPricing,
+  lockAwardInvitation,
+  mountAwardInvitationPublic,
+} from '../awardInvitations.js';
 import {
   getPassByToken,
   issuePassesForOrder,
@@ -195,7 +200,9 @@ async function queueAwardConfirmationEmail(order) {
   const text = [
     `Dear ${application.full_name || order.customer_name},`,
     '',
-    'Your payment and Business Excellence Awards application have been confirmed.',
+    Number(order.total_paise) === 0
+      ? 'Your Business Excellence Awards application is confirmed. The organiser has waived your registration fee.'
+      : 'Your payment and Business Excellence Awards application have been confirmed.',
     '',
     `Application reference: ${application.public_id}`,
     'Selected categories:',
@@ -395,6 +402,7 @@ publicRouter.post('/checkout', checkoutLimiter, async (req, res, next) => {
     }
     let awardApplicationId = null;
     let discountPercent = 0;
+    let feeWaived = false;
     const awardPublicId = clean(req.body.award_application_id, 36);
     if (product.kind === 'award_fee') {
       const [[application]] = await connection.execute(
@@ -411,14 +419,18 @@ publicRouter.post('/checkout', checkoutLimiter, async (req, res, next) => {
           new Error('This application belongs to a previous event. Contact the organiser before paying.'),
           { status: 409 },
         );
-      discountPercent = await subscriberDiscount(connection, application, config.sessionSecret);
+      feeWaived = await awardWaiver(connection, req.session.awardInviteProof, application, email);
+      discountPercent = feeWaived
+        ? 100
+        : await subscriberDiscount(connection, application, config.sessionSecret);
       if (discountPercent) {
-        await reserveSubscriberBenefit(
-          connection,
-          application.subscriber_id,
-          application.event_year,
-          application.id,
-        );
+        if (!feeWaived)
+          await reserveSubscriberBenefit(
+            connection,
+            application.subscriber_id,
+            application.event_year,
+            application.id,
+          );
         const [[previous]] = await connection.execute(
           "SELECT * FROM commerce_orders WHERE award_application_id=? AND status IN ('pending','payment_created','paid') ORDER BY id DESC LIMIT 1 FOR UPDATE",
           [application.id],
@@ -437,7 +449,9 @@ publicRouter.post('/checkout', checkoutLimiter, async (req, res, next) => {
     }
     const pricing =
       product.kind === 'award_fee'
-        ? awardPricing(Number(product.sale_price_paise), Number(product.tax_rate), discountPercent)
+        ? feeWaived
+          ? waivedAwardPricing(product.sale_price_paise, product.tax_rate)
+          : awardPricing(Number(product.sale_price_paise), Number(product.tax_rate), discountPercent)
         : null;
     const subtotal = pricing ? pricing.subtotal : Number(product.sale_price_paise) * quantity,
       tax = Math.round((subtotal * Number(product.tax_rate)) / 100),
@@ -466,7 +480,11 @@ publicRouter.post('/checkout', checkoutLimiter, async (req, res, next) => {
         total === 0 && !needsApproval ? new Date() : null,
         discountPercent,
         pricing?.discount || 0,
-        discountPercent ? 'Verified active 5-year magazine subscriber' : null,
+        feeWaived
+          ? 'Private invitation fee waiver'
+          : discountPercent
+            ? 'Verified active 5-year magazine subscriber'
+            : null,
         config.razorpay.keyId,
       ],
     );
@@ -486,16 +504,30 @@ publicRouter.post('/checkout', checkoutLimiter, async (req, res, next) => {
         );
       await addAttendees(connection, result.insertId, attendees, capacity);
     }
-    if (total === 0)
+    if (total === 0 && product.kind !== 'award_fee')
       await connection.execute(
         'UPDATE commerce_products SET redemption_count=redemption_count+? WHERE id=?',
         [quantity, product.id],
       );
+    if (feeWaived)
+      await connection.execute("UPDATE award_applications SET status='paid' WHERE id=?", [
+        awardApplicationId,
+      ]);
     await connection.commit();
     let gateway = null;
     if (total === 0 && !needsApproval) {
-      await issuePassesForOrder(result.insertId);
-      await queuePassEmail(result.insertId);
+      if (feeWaived)
+        await queueAwardConfirmationEmail({
+          id: result.insertId,
+          award_application_id: awardApplicationId,
+          email,
+          customer_name: customerName,
+          total_paise: 0,
+        });
+      else {
+        await issuePassesForOrder(result.insertId);
+        await queuePassEmail(result.insertId);
+      }
     } else if (total > 0) {
       gateway = await createRazorpayOrder({ total, currency: product.currency, publicId });
       if (!gateway)
@@ -923,9 +955,10 @@ publicRouter.post('/award-applications', awardLimiter, async (req, res, next) =>
         status: 409,
       });
     const invitation =
-      registrationMode === 'invite_only'
+      registrationMode === 'invite_only' || req.session.awardInviteProof?.verifiedUntil > Date.now()
         ? await lockAwardInvitation(db, req.session.awardInviteProof, email, eventYear)
         : null;
+    if (invitation?.feeWaived) proof = null;
     if (invitation?.checkoutUrl) {
       await db.rollback();
       return res.json({ checkoutUrl: invitation.checkoutUrl });
@@ -1049,15 +1082,20 @@ publicRouter.get('/award-applications/:id/quote', async (req, res, next) => {
         new Error('This application belongs to a previous event. Contact the organiser before paying.'),
         { status: 409 },
       );
-    const discount = await subscriberDiscount(connection, application, config.sessionSecret);
-    if (discount)
+    const feeWaived = await awardWaiver(connection, req.session.awardInviteProof, application);
+    const discount = feeWaived
+      ? 100
+      : await subscriberDiscount(connection, application, config.sessionSecret);
+    if (discount && !feeWaived)
       await reserveSubscriberBenefit(
         connection,
         application.subscriber_id,
         application.event_year,
         application.id,
       );
-    const pricing = awardPricing(Number(product.sale_price_paise), Number(product.tax_rate), discount);
+    const pricing = feeWaived
+      ? waivedAwardPricing(product.sale_price_paise, product.tax_rate)
+      : awardPricing(Number(product.sale_price_paise), Number(product.tax_rate), discount);
     await connection.commit();
     res.set('Cache-Control', 'no-store').json({ ...pricing, taxRate: Number(product.tax_rate) });
   } catch (error) {

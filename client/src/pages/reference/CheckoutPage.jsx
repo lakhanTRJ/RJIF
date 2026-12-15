@@ -322,7 +322,11 @@ function Checkout({ path }) {
                 {isAwardRegistration && awardQuote?.discountPercent > 0 && (
                   <>
                     <div>
-                      <span>Verified 5-year subscriber discount (50%)</span>
+                      <span>
+                        {awardQuote.feeWaived
+                          ? 'Registration fee waived by organiser'
+                          : 'Verified 5-year subscriber discount (50%)'}
+                      </span>
                       <b>−{money(awardQuote.discount)}</b>
                     </div>
                     <div>
@@ -433,7 +437,9 @@ function Checkout({ path }) {
                 {submitting
                   ? 'Submitting…'
                   : subtotal === 0
-                    ? 'Confirm complimentary pass'
+                    ? isAwardRegistration
+                      ? 'Confirm free awards registration'
+                      : 'Confirm complimentary pass'
                     : `Continue with ${money(grandTotal)}`}
               </button>
               {subtotal > 0 && !isAwardRegistration && (

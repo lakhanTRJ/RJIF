@@ -74,7 +74,10 @@ export default function BusinessExcellencePage({ path, ui }) {
   const [message, setMessage] = useState('');
   const [subscriber, setSubscriber] = useState({ claim: false, verified: false });
   const [invite, setInvite] = useState(null);
-  const inviteOnly = content.registrationMode !== 'public';
+  const inviteOnly =
+    content.registrationMode !== 'public' ||
+    Boolean(new URLSearchParams(window.location.hash.slice(1)).get('invite')) ||
+    Boolean(invite?.verified);
   const eventYear = Number(content.eventYear) || 2027;
   const pageAssets = awardsAssets(content);
 
@@ -100,7 +103,7 @@ export default function BusinessExcellencePage({ path, ui }) {
 
   async function submit(event) {
     event.preventDefault();
-    if (subscriber.claim && !subscriber.verified) {
+    if (!invite?.feeWaived && subscriber.claim && !subscriber.verified) {
       setMessage('Verify your subscription or choose the normal fee before continuing.');
       return;
     }
@@ -114,7 +117,7 @@ export default function BusinessExcellencePage({ path, ui }) {
           ...fields,
           categories: selected,
           event_year: eventYear,
-          claim_subscriber_discount: subscriber.claim && subscriber.verified,
+          claim_subscriber_discount: !invite?.feeWaived && subscriber.claim && subscriber.verified,
         }),
       });
       window.location.assign(result.checkoutUrl);
@@ -189,7 +192,14 @@ export default function BusinessExcellencePage({ path, ui }) {
           </div>
         ) : (
           <>
-            <SubscriberVerification onChange={setSubscriber} eventYear={eventYear} />
+            {invite?.feeWaived ? (
+              <p role="status">
+                Your registration fee has been waived by the organiser. No payment is required for this
+                invitation.
+              </p>
+            ) : (
+              <SubscriberVerification onChange={setSubscriber} eventYear={eventYear} />
+            )}
             <div className="steps">
               <b className={step === 1 ? 'active' : ''}>
                 1<small>Apply</small>
@@ -224,7 +234,9 @@ export default function BusinessExcellencePage({ path, ui }) {
                 </div>
                 <button
                   className="ref-button"
-                  disabled={!selected.length || (subscriber.claim && !subscriber.verified)}
+                  disabled={
+                    !selected.length || (!invite?.feeWaived && subscriber.claim && !subscriber.verified)
+                  }
                   onClick={() => setStep(2)}
                 >
                   Continue to Registration

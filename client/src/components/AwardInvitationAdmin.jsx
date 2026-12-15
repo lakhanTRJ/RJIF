@@ -26,12 +26,20 @@ export default function AwardInvitationAdmin() {
   async function create(event) {
     event.preventDefault();
     const form = event.currentTarget;
-    const email = new FormData(form).get('email');
+    const data = new FormData(form);
+    const email = data.get('email');
     setBusy(true);
     setMessage('');
     setUrl('');
     try {
-      const result = await api(endpoint, { method: 'POST', body: JSON.stringify({ email }) });
+      const result = await api(endpoint, {
+        method: 'POST',
+        body: JSON.stringify({
+          email,
+          fee_waived: data.get('fee_waived') === 'on',
+          waiver_reason: data.get('waiver_reason'),
+        }),
+      });
       setUrl(result.url);
       form.reset();
       setInvitations(await api(endpoint));
@@ -67,6 +75,14 @@ export default function AwardInvitationAdmin() {
         <label>
           Recipient email <input name="email" type="email" maxLength={255} required />
         </label>
+        <label>
+          <input name="fee_waived" type="checkbox" /> Waive registration fee
+        </label>
+        <label>
+          Waiver reason (required for free registration)
+          <input name="waiver_reason" maxLength={500} />
+        </label>
+        <p>A fee waiver applies only to this verified recipient and one application for the current event.</p>
         <button disabled={busy}>Create invitation</button>
       </form>
       {url && (
@@ -97,6 +113,7 @@ export default function AwardInvitationAdmin() {
               <tr>
                 <th>Email</th>
                 <th>Event year</th>
+                <th>Registration fee</th>
                 <th>Status</th>
                 <th>Action</th>
               </tr>
@@ -106,6 +123,7 @@ export default function AwardInvitationAdmin() {
                 <tr key={invite.id}>
                   <td>{invite.email}</td>
                   <td>{invite.event_year}</td>
+                  <td>{invite.fee_waived ? `Waived: ${invite.waiver_reason}` : 'Standard fee'}</td>
                   <td>
                     {invite.revoked_at
                       ? 'Revoked'
