@@ -502,7 +502,7 @@ function renderCo(){
       ${co.message?`<p role="status">${esc(co.message)}</p>`:''}
       <div class="send-row">${!paid&&co.result?.gateway?'<button class="btn btn-red" type="button" id="retryBoothPayment">Pay by Razorpay</button>':''}<button class="btn btn-ghost" type="button" id="checkBoothPayment">Check payment status</button></div>
       <div style="width:min(440px,100%);text-align:left">${payCard()}</div>
-      <ol class="next"><li>Submit your exhibitor details, artwork, catalogue page and logo using the checklist form.</li><li>Send exhibitor pass names by <b>25 December</b>.</li></ol>
+      <ol class="next"><li>Submit your exhibitor details, artwork, catalogue page and logo using the checklist form.</li><li>Send exhibitor pass names by <b>1 January</b>.</li></ol>
       <button class="btn btn-red" type="button" data-close>Back to the handbook</button></div>`;
   }
   $('#coBody').innerHTML=`<div class="co-main" ${s===4?'style="grid-column:1/-1"':''}>${main}</div>${s<4?`<aside class="co-side">${side()}</aside>`:''}`;
