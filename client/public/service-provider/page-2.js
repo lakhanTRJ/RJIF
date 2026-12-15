@@ -570,7 +570,7 @@ $('#catSample').onclick=()=>openLB('RJIF 2026 catalogue',CAT);
   const day=24*3600e3, today=new Date();today.setHours(0,0,0,0);
   const D=(y,m,d)=>new Date(y,m-1,d);
   const forum=D(2027,1,6);
-  const steps=[{d:D(2026,12,20),t:'Last day to book a booth'},{d:D(2026,12,25),t:'All exhibitor materials and pass names'},{d:forum,t:'Forum day'}];
+  const steps=[{d:D(2026,12,25),t:'Last day to book a booth'},{d:D(2027,1,1),t:'All exhibitor materials and pass names'},{d:forum,t:'Forum day'}];
   const left=Math.round((forum-today)/day);
   const fmt=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'long'});
   const days=n=>n===0?'today':n===1?'tomorrow':`in ${n} days`;
