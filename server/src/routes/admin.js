@@ -771,12 +771,12 @@ adminRouter.get('/forums/:forum', requireAdmin, async (req, res, next) => {
         settings.overview_stats = [];
       }
     }
-    const speakers = await query(
-      'SELECT * FROM speakers WHERE forum=? ORDER BY is_featured DESC,sort_order,id',
-      [forum],
-    );
-    const agenda = await query('SELECT * FROM agenda_items WHERE forum=? ORDER BY sort_order,id', [forum]);
-    const gallery = await query('SELECT * FROM gallery_items WHERE forum=? ORDER BY sort_order,id', [forum]);
+    const speakersOnly = req.query.section === 'speakers';
+    const [speakers, agenda, gallery] = await Promise.all([
+      query('SELECT * FROM speakers WHERE forum=? ORDER BY name,id', [forum]),
+      speakersOnly ? [] : query('SELECT * FROM agenda_items WHERE forum=? ORDER BY sort_order,id', [forum]),
+      speakersOnly ? [] : query('SELECT * FROM gallery_items WHERE forum=? ORDER BY sort_order,id', [forum]),
+    ]);
     res.json({ settings, speakers, agenda, gallery });
   } catch (error) {
     next(error);

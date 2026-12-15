@@ -8,6 +8,7 @@ export default function ImageUploadField({
   name,
   required = false,
   altText = '',
+  onUploadStateChange,
 }) {
   const [uploadedUrl, setUploadedUrl] = useState(value);
   const [busy, setBusy] = useState(false);
@@ -32,6 +33,7 @@ export default function ImageUploadField({
     if (!file) return;
     setBusy(true);
     setError('');
+    onUploadStateChange?.({ busy: true, error: '' });
     try {
       const body = new FormData();
       body.append('file', file);
@@ -39,8 +41,10 @@ export default function ImageUploadField({
       const result = await api('/admin/media', { method: 'POST', body });
       setUploadedUrl(result.url);
       onChange?.(result.url);
+      onUploadStateChange?.({ busy: false, error: '' });
     } catch (uploadError) {
       setError(uploadError.message);
+      onUploadStateChange?.({ busy: false, error: uploadError.message });
     } finally {
       setBusy(false);
     }

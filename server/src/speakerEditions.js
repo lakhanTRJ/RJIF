@@ -1,4 +1,6 @@
+import { sortSpeakers } from '../../client/src/speakerText.js';
 export function speakerEditions(speakers, year) {
+  speakers = sortSpeakers(speakers);
   if (!year)
     return {
       pastSpeakers: speakers,

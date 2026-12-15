@@ -4,7 +4,6 @@ import { isSouthForumPath } from '../../forumVisibility.js';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api.js';
-import { speakerText } from '../../speakerText.js';
 
 export const A = (path) => `/reference/${path}`;
 export const indiaAgenda = [
@@ -584,62 +583,7 @@ export function Footer() {
     </footer>
   );
 }
-function SpeakerPortrait({ speaker }) {
-  const [failed, setFailed] = useState(false);
-  if (!speaker.image || failed)
-    return (
-      <div className="speaker-placeholder" aria-hidden="true">
-        {speaker.name
-          .split(/\s+/)
-          .slice(0, 2)
-          .map((part) => part[0])
-          .join('')}
-      </div>
-    );
-  return <img src={speaker.image} alt={speaker.name} loading="lazy" onError={() => setFailed(true)} />;
-}
-export function SpeakerGrid({ speakers, limit, portraits = true, onEdit }) {
-  const visible = limit ? speakers.slice(0, limit) : speakers;
-  return (
-    <div className={`speaker-grid ${portraits ? '' : 'speaker-grid-text'}`}>
-      {visible.map((speaker, index) => (
-        <article className="speaker-card" key={speaker.id || `${speaker.name}-${index}`}>
-          {portraits &&
-            (onEdit ? (
-              <button
-                className="speaker-edit-portrait"
-                type="button"
-                onClick={() => onEdit(speaker)}
-                aria-label={`Edit ${speakerText(speaker.name)}`}
-              >
-                <SpeakerPortrait speaker={{ ...speaker, name: speakerText(speaker.name) }} />
-              </button>
-            ) : (
-              <SpeakerPortrait speaker={{ ...speaker, name: speakerText(speaker.name) }} />
-            ))}
-          <div>
-            <h3>
-              {onEdit ? (
-                <button className="speaker-edit-name" type="button" onClick={() => onEdit(speaker)}>
-                  {speakerText(speaker.name)}
-                </button>
-              ) : (
-                speakerText(speaker.name)
-              )}
-            </h3>
-            <p>{speakerText(speaker.role)}</p>
-            {onEdit && (
-              <small className="speaker-admin-status">
-                {speaker.event_year || 'Year not set'} · {speaker.is_published ? 'Published' : 'Hidden'}
-                {speaker.is_featured ? ' · Homepage' : ''}
-              </small>
-            )}
-          </div>
-        </article>
-      ))}
-    </div>
-  );
-}
+export { SpeakerGrid } from '../SpeakerGrid.jsx';
 export function PostAgendaBanner({ settings, south = false }) {
   if (settings.post_agenda_banner_visible === 0) return null;
   const fallback = A(`2026/09/${south ? 'south-forum' : 'India-Forum'}-banner_01.jpeg`);

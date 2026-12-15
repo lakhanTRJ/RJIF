@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../api.js';
 import { speakerText } from '../../speakerText.js';
-import { SpeakerGrid } from '../reference/ReferenceShared.jsx';
+import { SpeakerGrid } from '../SpeakerGrid.jsx';
 import ImageUploadField from './ImageUploadField.jsx';
 import '../reference.css';
 import './speaker-manager.css';
@@ -10,6 +10,8 @@ export default function SpeakerManager({ forum, eventYear, speakers, onSaved, no
   const [editing, setEditing] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [uploadState, setUploadState] = useState({ busy: false, error: '' });
+  const blocked = busy || uploadState.busy;
   const dialog = useRef(null);
   const opened = Boolean(editing);
 
@@ -20,6 +22,7 @@ export default function SpeakerManager({ forum, eventYear, speakers, onSaved, no
 
   function edit(speaker) {
     setError('');
+    setUploadState({ busy: false, error: '' });
     setEditing({
       ...speaker,
       name: speakerText(speaker.name),
@@ -33,7 +36,11 @@ export default function SpeakerManager({ forum, eventYear, speakers, onSaved, no
 
   async function save(event) {
     event.preventDefault();
-    if (busy) return;
+    if (blocked) return;
+    if (uploadState.error || !editing.image_url) {
+      setError(uploadState.error || 'Upload a speaker photo and wait for the preview before saving.');
+      return;
+    }
     setBusy(true);
     setError('');
     const isNew = !editing.id;
@@ -84,7 +91,7 @@ export default function SpeakerManager({ forum, eventYear, speakers, onSaved, no
         className="speaker-editor-dialog"
         aria-labelledby="speaker-editor-title"
         onCancel={(event) => {
-          if (busy) event.preventDefault();
+          if (blocked) event.preventDefault();
           else setEditing(null);
         }}
         onClose={() => setEditing(null)}
@@ -92,7 +99,7 @@ export default function SpeakerManager({ forum, eventYear, speakers, onSaved, no
         {editing && (
           <form onSubmit={save}>
             <h2 id="speaker-editor-title">{editing.id ? 'Edit speaker' : 'Add speaker'}</h2>
-            <fieldset disabled={busy}>
+            <fieldset disabled={blocked}>
               <label>
                 Name
                 <input
@@ -111,6 +118,7 @@ export default function SpeakerManager({ forum, eventYear, speakers, onSaved, no
                 value={editing.image_url}
                 onChange={(value) => change('image_url', value)}
                 altText={editing.name}
+                onUploadStateChange={setUploadState}
               />
               <label>
                 Event year
@@ -123,14 +131,7 @@ export default function SpeakerManager({ forum, eventYear, speakers, onSaved, no
                   onChange={(event) => change('event_year', event.target.value)}
                 />
               </label>
-              <label>
-                Order
-                <input
-                  type="number"
-                  value={editing.sort_order}
-                  onChange={(event) => change('sort_order', event.target.value)}
-                />
-              </label>
+              <p>Speakers appear in alphabetical order by name.</p>
               <label className="check">
                 <input
                   type="checkbox"
@@ -150,13 +151,13 @@ export default function SpeakerManager({ forum, eventYear, speakers, onSaved, no
             </fieldset>
             {error && <p role="alert">{error}</p>}
             <div className="speaker-editor-actions">
-              <button className="button small" disabled={busy}>
-                {busy ? 'Saving…' : 'Save speaker'}
+              <button className="button small" disabled={blocked}>
+                {uploadState.busy ? 'Uploading photo…' : busy ? 'Saving…' : 'Save speaker'}
               </button>
               <button
                 className="button small secondary"
                 type="button"
-                disabled={busy}
+                disabled={blocked}
                 onClick={() => setEditing(null)}
               >
                 Cancel

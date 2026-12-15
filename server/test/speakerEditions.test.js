@@ -40,3 +40,23 @@ test('unselected South event year preserves its existing speaker display', () =>
     [1, 2, 4],
   );
 });
+
+test('alphabetical ordering preserves current and past edition boundaries', () => {
+  const result = speakerEditions(
+    [
+      { name: 'Vikash Soni', event_year: 2027, is_featured: 1 },
+      { name: 'Khushboo Ranawat', event_year: 2027, is_featured: 1 },
+      { name: 'Anand', event_year: 2026, is_featured: 1 },
+      { name: 'Dhruv', event_year: 2028, is_featured: 1 },
+    ],
+    2027,
+  );
+  assert.deepEqual(
+    result.featuredSpeakers.map((s) => s.name),
+    ['Khushboo Ranawat', 'Vikash Soni'],
+  );
+  assert.deepEqual(
+    result.pastSpeakers.map((s) => s.name),
+    ['Anand'],
+  );
+});
