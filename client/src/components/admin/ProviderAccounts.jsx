@@ -1,174 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import DetailsPopup from './DetailsPopup.jsx';
-function ProviderLeadList({ account }) {
-  const dialog = useRef(null),
-    [rows, setRows] = useState([]),
-    [meetings, setMeetings] = useState([]),
-    [error, setError] = useState(''),
-    [loading, setLoading] = useState(false),
-    [feedbackFilter, setFeedbackFilter] = useState('all');
-  const withFeedback = rows.filter((row) => row.notes?.trim()).length;
-  const visibleRows = rows.filter(
-    (row) =>
-      feedbackFilter === 'all' ||
-      (feedbackFilter === 'with' ? Boolean(row.notes?.trim()) : !row.notes?.trim()),
-  );
-  return (
-    <>
-      <button
-        type="button"
-        className="button small secondary"
-        onClick={async () => {
-          dialog.current.showModal();
-          setLoading(true);
-          setRows([]);
-          setFeedbackFilter('all');
-          setError('');
-          try {
-            const [leads, history] = await Promise.all([
-              api(`/admin/service-provider/accounts/${account.id}/leads`),
-              api(`/admin/service-provider/accounts/${account.id}/meetings`),
-            ]);
-            setRows(leads);
-            setMeetings(history);
-          } catch (e) {
-            setError(e.message);
-          } finally {
-            setLoading(false);
-          }
-        }}
-      >
-        View leads / feedback
-      </button>
-      <dialog ref={dialog} className="awards-editor-dialog" aria-label={`${account.company_name} leads`}>
-        <h2>{account.company_name} — leads</h2>
-        <p>
-          {account.booth_code} · {account.event_year}
-        </p>
-        <a className="button small" href={`/api/admin/service-provider/accounts/${account.id}/leads.xlsx`}>
-          Download Excel
-        </a>
-        <a className="button small" href={`/api/admin/service-provider/accounts/${account.id}/meetings.xlsx`}>
-          Download meeting Excel
-        </a>
-        {error && <p role="alert">{error}</p>}
-        {loading ? (
-          <p>Loading…</p>
-        ) : (
-          <>
-            <h3>
-              Meetings ({meetings.length}) · {meetings.filter((m) => !m.ended_at).length} active
-            </h3>
-            <p>
-              Each visit has its own start, end, duration and feedback. The feedback filter also applies to
-              meeting history.
-            </p>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    {[
-                      'Retailer',
-                      'Company',
-                      'Started (IST)',
-                      'Ended (IST)',
-                      'Duration',
-                      'Status',
-                      'Meeting feedback',
-                      'Rating',
-                      'Feedback saved (IST)',
-                    ].map((title) => (
-                      <th key={title}>{title}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {meetings
-                    .filter(
-                      (m) =>
-                        feedbackFilter === 'all' ||
-                        (feedbackFilter === 'with' ? Boolean(m.feedback_at) : !m.feedback_at),
-                    )
-                    .map((m) => (
-                      <tr key={m.id}>
-                        <td>{m.full_name}</td>
-                        <td>{m.company}</td>
-                        <td>
-                          {new Date(m.started_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
-                        </td>
-                        <td>
-                          {m.ended_at
-                            ? new Date(m.ended_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })
-                            : '—'}
-                        </td>
-                        <td>
-                          {Math.floor(Number(m.duration_seconds) / 60)} min {Number(m.duration_seconds) % 60}{' '}
-                          sec
-                        </td>
-                        <td>{m.ended_at ? 'Ended' : 'Active'}</td>
-                        <td style={{ whiteSpace: 'pre-wrap' }}>
-                          {m.feedback || (m.ended_at ? 'Feedback pending' : 'In progress')}
-                        </td>
-                        <td>{m.rating == null ? 'Not rated' : `${m.rating}/5`}</td>
-                        <td>
-                          {m.feedback_at
-                            ? new Date(m.feedback_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })
-                            : '—'}
-                        </td>
-                      </tr>
-                    ))}
-                </tbody>
-              </table>
-            </div>
-            <h3>Visitor list</h3>
-            <p>
-              {rows.length} visitor(s) · {withFeedback} with feedback · {rows.length - withFeedback} awaiting
-              feedback
-            </p>
-            <label>
-              Retailer feedback
-              <select value={feedbackFilter} onChange={(event) => setFeedbackFilter(event.target.value)}>
-                <option value="all">All visitors</option>
-                <option value="with">With feedback</option>
-                <option value="without">Without feedback</option>
-              </select>
-            </label>
-            {!visibleRows.length && <p>No visitors match this filter.</p>}
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    {['Name', 'Company', 'Email', 'Mobile', 'Retailer feedback', 'Shared at'].map((t) => (
-                      <th key={t}>{t}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {visibleRows.map((r) => (
-                    <tr key={r.id}>
-                      <td>{r.full_name}</td>
-                      <td>{r.company}</td>
-                      <td>{r.email}</td>
-                      <td>{r.phone}</td>
-                      <td style={{ whiteSpace: 'pre-wrap' }}>{r.notes || 'Not added yet'}</td>
-                      <td>
-                        {new Date(r.consented_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
-        <button type="button" className="button small secondary" onClick={() => dialog.current.close()}>
-          Close
-        </button>
-      </dialog>
-    </>
-  );
-}
+import ProviderMeetingOverview from './ProviderMeetingOverview.jsx';
 export default function ProviderAccounts({ booths }) {
   const [accounts, setAccounts] = useState([]),
     [error, setError] = useState(''),
@@ -203,7 +36,7 @@ export default function ProviderAccounts({ booths }) {
   );
   return (
     <>
-      <DetailsPopup label="Provider lead overview" title="Provider lead overview">
+      <DetailsPopup label="Provider meeting overview" title="Provider meeting overview">
         <p>
           {groups.length} provider allocation(s) · {groups.reduce((sum, a) => sum + Number(a.lead_count), 0)}{' '}
           leads collected. Staff logins for the same company and booth share one lead list.
@@ -238,7 +71,7 @@ export default function ProviderAccounts({ booths }) {
                 <th>Booth</th>
                 <th>Year</th>
                 <th>Leads</th>
-                <th>Visitors</th>
+                <th>Overview</th>
               </tr>
             </thead>
             <tbody>
@@ -251,7 +84,7 @@ export default function ProviderAccounts({ booths }) {
                     <strong>{a.lead_count}</strong>
                   </td>
                   <td>
-                    <ProviderLeadList account={a} />
+                    <ProviderMeetingOverview account={a} />
                   </td>
                 </tr>
               ))}
@@ -386,7 +219,7 @@ export default function ProviderAccounts({ booths }) {
                         </button>
                       </form>
                     </DetailsPopup>
-                    <ProviderLeadList account={a} />
+                    <ProviderMeetingOverview account={a} />
                     <button disabled={busy} onClick={() => update(a.id, { is_active: !a.is_active })}>
                       {a.is_active ? 'Disable' : 'Enable'}
                     </button>
