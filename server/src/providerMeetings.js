@@ -19,7 +19,7 @@ export async function meetingChange(db, user, { requestId, passId, contact, meet
     fail('Reload the page and try again.', 422);
   await db.beginTransaction();
   try {
-    // Every device for this booth locks the same row before checking capacity.
+    // Serialize scan transitions across devices to avoid duplicate meetings and repeated requests.
     const [[booth]] = await db.execute(
       'SELECT event_year,allocation_name FROM service_booths WHERE code=? FOR UPDATE',
       [user.booth_code],
@@ -64,12 +64,6 @@ export async function meetingChange(db, user, { requestId, passId, contact, meet
           id = active.id;
           action = 'ended';
         } else {
-          const [[capacity]] = await db.execute(
-            'SELECT COUNT(*) AS total FROM provider_meetings m JOIN provider_leads l ON l.id=m.lead_id WHERE l.booth_code=? AND l.event_year=? AND l.company_key=? AND m.ended_at IS NULL',
-            scope(user),
-          );
-          if (Number(capacity.total) >= 2)
-            fail('Two meetings are already active. End a meeting before starting another.');
           const [created] = await db.execute(
             'INSERT INTO provider_meetings (lead_id,started_by) VALUES (?,?)',
             [lead.id, user.id],

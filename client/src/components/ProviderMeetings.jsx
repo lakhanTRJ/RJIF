@@ -11,7 +11,8 @@ export default function ProviderMeetings({ result, onSaved, section, leadCount, 
     [message, setMessage] = useState(''),
     [search, setSearch] = useState(''),
     [filter, setFilter] = useState('all'),
-    [page, setPage] = useState(1);
+    [page, setPage] = useState(1),
+    [activePage, setActivePage] = useState(1);
   const dialog = useRef(null);
   const ending = useRef(new Map());
   async function refresh() {
@@ -84,30 +85,50 @@ export default function ProviderMeetings({ result, onSaved, section, leadCount, 
   );
   const pages = Math.max(1, Math.ceil(filtered.length / 8)),
     currentPage = Math.min(page, pages);
+  const activePages = Math.max(1, Math.ceil(active.length / 4));
+  const currentActivePage = Math.min(activePage, activePages);
   const activeCards = (
-    <div className="provider-active-list">
-      {active.map((meeting) => (
-        <article key={meeting.id}>
-          <div>
-            <strong>{meeting.full_name}</strong>
-            <small>{meeting.company}</small>
-            <small>
-              Started{' '}
-              {new Date(meeting.started_at).toLocaleTimeString('en-IN', {
-                hour: '2-digit',
-                minute: '2-digit',
-                timeZone: 'Asia/Kolkata',
-              })}{' '}
-              IST
-            </small>
-          </div>
-          <button disabled={busy} onClick={() => end(meeting)}>
-            End meeting
+    <>
+      <div className="provider-active-list">
+        {active.slice((currentActivePage - 1) * 4, currentActivePage * 4).map((meeting) => (
+          <article key={meeting.id}>
+            <div>
+              <strong>{meeting.full_name}</strong>
+              <small>{meeting.company}</small>
+              <small>
+                Started{' '}
+                {new Date(meeting.started_at).toLocaleTimeString('en-IN', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  timeZone: 'Asia/Kolkata',
+                })}{' '}
+                IST
+              </small>
+            </div>
+            <button disabled={busy} onClick={() => end(meeting)}>
+              End meeting
+            </button>
+          </article>
+        ))}
+        {!active.length && <p>No meetings in progress.</p>}
+      </div>
+      {activePages > 1 && (
+        <div className="provider-pagination">
+          <button disabled={currentActivePage <= 1} onClick={() => setActivePage(currentActivePage - 1)}>
+            Previous meetings
           </button>
-        </article>
-      ))}
-      {!active.length && <p>No meetings in progress.</p>}
-    </div>
+          <span>
+            Page {currentActivePage} of {activePages}
+          </span>
+          <button
+            disabled={currentActivePage >= activePages}
+            onClick={() => setActivePage(currentActivePage + 1)}
+          >
+            Next meetings
+          </button>
+        </div>
+      )}
+    </>
   );
   return (
     <>
@@ -131,7 +152,7 @@ export default function ProviderMeetings({ result, onSaved, section, leadCount, 
           <div className="provider-overview-stats">
             {[
               ['My leads', leadCount, 'leads'],
-              ['Active meetings', `${active.length}/2`, 'scan'],
+              ['Active meetings', active.length, 'scan'],
               ['Completed meetings', completed.length, 'feedback'],
               ['Feedback pending', pending.length, 'feedback'],
             ].map(([label, count, target]) => (
@@ -165,7 +186,7 @@ export default function ProviderMeetings({ result, onSaved, section, leadCount, 
       {section === 'scan' && (
         <section className="provider-meetings">
           <div className="provider-section-heading">
-            <h2>Active meetings ({active.length}/2)</h2>
+            <h2>Active meetings ({active.length})</h2>
             <span>Synced across your devices</span>
           </div>
           {activeCards}

@@ -142,7 +142,7 @@ test(
       );
       assert.equal(adminExport.status, 200);
 
-      // Two browsers using the same account remain logged in and share meeting capacity.
+      // Two browsers using the same account remain logged in and share meetings without a concurrency limit.
       const device2 = request.agent(app);
       assert.equal(
         (await device2.post('/api/provider/login').send({ email: `a-${suffix}@example.invalid`, password }))
@@ -186,10 +186,10 @@ test(
           scanDevice(index % 2 ? device2 : a, index % 2 ? dcsrf : ac, pass_number),
         ),
       );
-      assert.deepEqual(concurrent.map((r) => r.status).sort(), [200, 200, 409]);
+      assert.deepEqual(concurrent.map((r) => r.status).sort(), [200, 200, 200]);
       const shared = (await device2.get('/api/provider/meetings')).body.filter((m) => !m.ended_at);
-      assert.equal(shared.length, 2);
-      assert.equal((await a.get('/api/provider/meetings')).body.filter((m) => !m.ended_at).length, 2);
+      assert.equal(shared.length, 3);
+      assert.equal((await a.get('/api/provider/meetings')).body.filter((m) => !m.ended_at).length, 3);
       const first = concurrent.find((r) => r.status === 200);
       const firstPass = extraPasses[concurrent.indexOf(first)];
       const activeFeedback = await a
@@ -204,7 +204,7 @@ test(
       const retry = await scanDevice(device2, dcsrf, firstPass, key);
       assert.equal(retry.body.meeting.id, ending.body.meeting.id);
       assert.equal(retry.body.meetingAction, 'ended');
-      assert.equal((await a.get('/api/provider/meetings')).body.filter((m) => !m.ended_at).length, 1);
+      assert.equal((await a.get('/api/provider/meetings')).body.filter((m) => !m.ended_at).length, 2);
       assert.equal(
         (
           await b
@@ -248,7 +248,7 @@ test(
       assert.equal(revisited.body.meetingAction, 'started');
       assert.notEqual(revisited.body.meeting.id, ending.body.meeting.id);
       assert.equal((await scanDevice(a, ac, firstPass, retryStartKey)).body.meetingAction, 'started');
-      assert.equal((await a.get('/api/provider/meetings')).body.filter((m) => !m.ended_at).length, 2);
+      assert.equal((await a.get('/api/provider/meetings')).body.filter((m) => !m.ended_at).length, 3);
       const endButton = await device2
         .post(`/api/provider/meetings/${revisited.body.meeting.id}/end`)
         .set('X-CSRF-Token', dcsrf)
