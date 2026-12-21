@@ -195,7 +195,7 @@ test(
       const activeFeedback = await a
         .put(`/api/provider/meetings/${first.body.meeting.id}/feedback`)
         .set('X-CSRF-Token', ac)
-        .send({ feedback: 'Too soon' });
+        .send({ feedback: 'Too soon', rating: 4 });
       assert.equal(activeFeedback.status, 409);
       const key = crypto.randomUUID();
       const ending = await scanDevice(device2, dcsrf, firstPass, key);
@@ -219,7 +219,7 @@ test(
           await b
             .put(`/api/provider/meetings/${ending.body.meeting.id}/feedback`)
             .set('X-CSRF-Token', bc)
-            .send({ feedback: 'Not mine' })
+            .send({ feedback: 'Not mine', rating: 4 })
         ).status,
         404,
       );
@@ -228,10 +228,21 @@ test(
           await a
             .put(`/api/provider/meetings/${ending.body.meeting.id}/feedback`)
             .set('X-CSRF-Token', ac)
-            .send({ feedback: 'Interested in CRM; follow up next week.' })
+            .send({ feedback: 'Interested in CRM; follow up next week.', rating: 5 })
         ).status,
         200,
       );
+      for (const rating of [undefined, null, 0, 6, 2.5, '5']) {
+        assert.equal(
+          (
+            await a
+              .put(`/api/provider/meetings/${ending.body.meeting.id}/feedback`)
+              .set('X-CSRF-Token', ac)
+              .send({ feedback: 'Invalid rating', rating })
+          ).status,
+          422,
+        );
+      }
       const retryStartKey = crypto.randomUUID();
       const revisited = await scanDevice(a, ac, firstPass, retryStartKey);
       assert.equal(revisited.body.meetingAction, 'started');
@@ -261,6 +272,7 @@ test(
         'Interested in CRM; follow up next week.',
       );
       assert.ok(adminMeetings.body.find((m) => m.id === ending.body.meeting.id).duration_seconds >= 0);
+      assert.equal(adminMeetings.body.find((m) => m.id === ending.body.meeting.id).rating, 5);
       assert.equal(
         (await admin.get(`/api/admin/service-provider/accounts/${ids.accounts[0]}/meetings.xlsx`)).status,
         200,

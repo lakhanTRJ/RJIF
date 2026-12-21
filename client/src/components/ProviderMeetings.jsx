@@ -2,13 +2,16 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
 
 const when = (value) => new Date(value).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
-export default function ProviderMeetings({ result, onSaved }) {
+export default function ProviderMeetings({ result, onSaved, section, leadCount, onNavigate }) {
   const [meetings, setMeetings] = useState([]),
     [selected, setSelected] = useState(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [syncError, setSyncError] = useState(''),
-    [message, setMessage] = useState('');
+    [message, setMessage] = useState(''),
+    [search, setSearch] = useState(''),
+    [filter, setFilter] = useState('all'),
+    [page, setPage] = useState(1);
   const dialog = useRef(null);
   const ending = useRef(new Map());
   async function refresh() {
@@ -37,9 +40,13 @@ export default function ProviderMeetings({ result, onSaved }) {
   useEffect(() => {
     if (!result?.meeting) return;
     setMeetings((rows) => [result.meeting, ...rows.filter((row) => row.id !== result.meeting.id)]);
-    setMessage('');
+    setMessage(result.meeting.ended_at ? 'Meeting ended.' : 'Meeting started.');
     if (result.meeting.ended_at && !result.meeting.feedback_at) setSelected(result.meeting);
   }, [result]);
+  useEffect(() => {
+    setMessage('');
+    setError('');
+  }, [section]);
   useEffect(() => {
     if (selected && !dialog.current.open) dialog.current.showModal();
     if (!selected && dialog.current.open) dialog.current.close();
@@ -55,6 +62,7 @@ export default function ProviderMeetings({ result, onSaved }) {
         body: JSON.stringify({ request_id: ending.current.get(meeting.id) }),
       });
       setSelected(response.meeting);
+      setMessage('Meeting ended.');
       await refresh();
     } catch (e) {
       setError(e.message);
@@ -62,76 +70,204 @@ export default function ProviderMeetings({ result, onSaved }) {
       setBusy(false);
     }
   }
-  const active = meetings.filter((row) => !row.ended_at),
-    pending = meetings.filter((row) => row.ended_at && !row.feedback_at);
-  return (
-    <section className="provider-meetings">
-      <h2>Active meetings ({active.length}/2)</h2>
-      <a className="provider-download" href="/api/provider/meetings.xlsx">
-        Download meeting Excel
-      </a>
-      <p>
-        Shared across your company’s devices at this booth. Scan a pass to start; scan that same pass again or
-        click End meeting to finish.
-      </p>
-      {syncError && (
-        <p role="alert" className="provider-error">
-          Meeting sync: {syncError}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="provider-error">
-          {error}
-        </p>
-      )}
-      {message && <p role="status">{message}</p>}
+  const active = meetings.filter((row) => !row.ended_at);
+  const completed = meetings.filter((row) => row.ended_at);
+  const pending = completed.filter((row) => !row.feedback_at);
+  const rated = completed.filter((row) => row.rating != null);
+  const average = rated.length
+    ? (rated.reduce((sum, row) => sum + Number(row.rating), 0) / rated.length).toFixed(1)
+    : '—';
+  const filtered = completed.filter(
+    (row) =>
+      `${row.full_name} ${row.company}`.toLowerCase().includes(search.toLowerCase()) &&
+      (filter === 'all' || (filter === 'pending' ? !row.feedback_at : row.rating != null)),
+  );
+  const pages = Math.max(1, Math.ceil(filtered.length / 8)),
+    currentPage = Math.min(page, pages);
+  const activeCards = (
+    <div className="provider-active-list">
+      {active.map((meeting) => (
+        <article key={meeting.id}>
+          <div>
+            <strong>{meeting.full_name}</strong>
+            <small>{meeting.company}</small>
+            <small>
+              Started{' '}
+              {new Date(meeting.started_at).toLocaleTimeString('en-IN', {
+                hour: '2-digit',
+                minute: '2-digit',
+                timeZone: 'Asia/Kolkata',
+              })}{' '}
+              IST
+            </small>
+          </div>
+          <button disabled={busy} onClick={() => end(meeting)}>
+            End meeting
+          </button>
+        </article>
+      ))}
       {!active.length && <p>No meetings in progress.</p>}
-      <div className="provider-leads">
-        {active.map((meeting) => (
-          <article key={meeting.id}>
-            <h3>{meeting.full_name}</h3>
-            <p>{meeting.company}</p>
-            <p>Started: {when(meeting.started_at)} IST</p>
-            <button disabled={busy} onClick={() => end(meeting)}>
-              End meeting
-            </button>
-          </article>
-        ))}
-      </div>
-      {pending.length > 0 && (
+    </div>
+  );
+  return (
+    <>
+      {['overview', 'scan', 'feedback'].includes(section) && (
         <>
-          <h3>Feedback pending ({pending.length})</h3>
-          {pending.map((meeting) => (
-            <p key={meeting.id}>
-              {meeting.full_name} · {when(meeting.ended_at)} IST{' '}
-              <button type="button" disabled={busy} onClick={() => setSelected(meeting)}>
-                Add feedback
-              </button>
+          {syncError && (
+            <p role="alert" className="provider-error">
+              Meeting sync: {syncError}
             </p>
-          ))}
+          )}
+          {error && (
+            <p role="alert" className="provider-error">
+              {error}
+            </p>
+          )}
+          {message && <p role="status">{message}</p>}
         </>
       )}
-      <details>
-        <summary>Meeting history ({meetings.filter((row) => row.ended_at).length})</summary>
-        {meetings
-          .filter((row) => row.ended_at)
-          .map((meeting) => (
-            <article key={meeting.id}>
-              <h3>
-                {meeting.full_name} — {meeting.company}
-              </h3>
-              <p>
-                {when(meeting.started_at)} – {when(meeting.ended_at)} IST ·{' '}
-                {Math.floor(Number(meeting.duration_seconds) / 60)} min{' '}
-                {Number(meeting.duration_seconds) % 60} sec
-              </p>
-              <p style={{ whiteSpace: 'pre-wrap' }}>{meeting.feedback || 'Feedback pending'}</p>
-              <button type="button" onClick={() => setSelected(meeting)}>
-                {meeting.feedback_at ? 'Edit feedback' : 'Add feedback'}
+      {section === 'overview' && (
+        <>
+          <div className="provider-overview-stats">
+            {[
+              ['My leads', leadCount, 'leads'],
+              ['Active meetings', `${active.length}/2`, 'scan'],
+              ['Completed meetings', completed.length, 'feedback'],
+              ['Feedback pending', pending.length, 'feedback'],
+            ].map(([label, count, target]) => (
+              <button className="provider-stat" key={label} onClick={() => onNavigate(target)}>
+                <span>{label}</span>
+                <strong>{count}</strong>
               </button>
-            </article>
-          ))}
-      </details>
+            ))}
+          </div>
+          <section className="provider-meetings">
+            <div className="provider-section-heading">
+              <h2>Your booth at a glance</h2>
+              <button onClick={() => onNavigate('scan')}>Scan visitor</button>
+            </div>
+            {activeCards}
+            <div className="provider-overview-footer">
+              <span>
+                Average meeting rating:{' '}
+                <strong>
+                  {average}
+                  {rated.length ? '/5' : ''}
+                </strong>
+              </span>
+              <button className="provider-secondary" onClick={() => onNavigate('feedback')}>
+                View feedback
+              </button>
+            </div>
+          </section>
+        </>
+      )}
+      {section === 'scan' && (
+        <section className="provider-meetings">
+          <div className="provider-section-heading">
+            <h2>Active meetings ({active.length}/2)</h2>
+            <span>Synced across your devices</span>
+          </div>
+          {activeCards}
+        </section>
+      )}
+      {section === 'feedback' && (
+        <section className="provider-meetings">
+          <div className="provider-section-heading">
+            <div>
+              <h2>Meeting feedback</h2>
+              <p>
+                {pending.length} pending · Average rating {average}
+                {rated.length ? '/5' : ''}
+              </p>
+            </div>
+            <a className="provider-download" href="/api/provider/meetings.xlsx">
+              Download Excel
+            </a>
+          </div>
+          <div className="provider-feedback-filters">
+            <label>
+              Search retailer
+              <input
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
+                placeholder="Name or company"
+              />
+            </label>
+            <label>
+              Show
+              <select
+                value={filter}
+                onChange={(event) => {
+                  setFilter(event.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="all">All meetings</option>
+                <option value="pending">Feedback pending</option>
+                <option value="rated">Rated meetings</option>
+              </select>
+            </label>
+          </div>
+          <div className="provider-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Retailer</th>
+                  <th>Meeting ended</th>
+                  <th>Duration</th>
+                  <th>Rating</th>
+                  <th>Feedback</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.slice((currentPage - 1) * 8, currentPage * 8).map((meeting) => (
+                  <tr key={meeting.id}>
+                    <td>
+                      <strong>{meeting.full_name}</strong>
+                      <small>{meeting.company}</small>
+                    </td>
+                    <td>{when(meeting.ended_at)} IST</td>
+                    <td>
+                      {Math.floor(Number(meeting.duration_seconds) / 60)}m{' '}
+                      {Number(meeting.duration_seconds) % 60}s
+                    </td>
+                    <td>{meeting.rating == null ? 'Not rated' : `${meeting.rating}/5 ★`}</td>
+                    <td>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setError('');
+                          setSelected(meeting);
+                        }}
+                      >
+                        {meeting.feedback_at ? 'View / edit' : 'Add feedback'}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!filtered.length && <p>No meetings match this view.</p>}
+          </div>
+          {pages > 1 && (
+            <div className="provider-pagination">
+              <button disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>
+                Previous
+              </button>
+              <span>
+                Page {currentPage} of {pages}
+              </span>
+              <button disabled={currentPage >= pages} onClick={() => setPage(currentPage + 1)}>
+                Next
+              </button>
+            </div>
+          )}
+        </section>
+      )}
       <dialog
         ref={dialog}
         className="provider-feedback-dialog"
@@ -147,13 +283,15 @@ export default function ProviderMeetings({ result, onSaved }) {
             key={selected.id}
             onSubmit={async (event) => {
               event.preventDefault();
-              const feedback = new FormData(event.currentTarget).get('feedback');
+              const data = new FormData(event.currentTarget);
+              const feedback = data.get('feedback');
+              const rating = Number(data.get('rating'));
               setBusy(true);
               setError('');
               try {
                 await api(`/provider/meetings/${selected.id}/feedback`, {
                   method: 'PUT',
-                  body: JSON.stringify({ feedback }),
+                  body: JSON.stringify({ feedback, rating }),
                 });
                 setSelected(null);
                 setMessage('Meeting feedback saved and available to the organiser.');
@@ -169,6 +307,24 @@ export default function ProviderMeetings({ result, onSaved }) {
             <p>
               {selected.full_name} · {selected.company}
             </p>
+            <fieldset className="provider-rating">
+              <legend>Meeting rating</legend>
+              <p>1 = Poor · 5 = Excellent</p>
+              <div>
+                {[1, 2, 3, 4, 5].map((value) => (
+                  <label key={value}>
+                    <input
+                      type="radio"
+                      name="rating"
+                      value={value}
+                      required
+                      defaultChecked={Number(selected.rating) === value}
+                    />
+                    <span>{value} ★</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <label>
               Retailer feedback
               <textarea
@@ -192,6 +348,6 @@ export default function ProviderMeetings({ result, onSaved }) {
           </form>
         )}
       </dialog>
-    </section>
+    </>
   );
 }

@@ -167,7 +167,7 @@ providerRouter.put(
   wrap(async (req, res) => {
     const db = await pool.getConnection();
     try {
-      await saveMeetingFeedback(db, req.provider, req.params.id, req.body.feedback);
+      await saveMeetingFeedback(db, req.provider, req.params.id, req.body.feedback, req.body.rating);
       res.json({ ok: true });
     } finally {
       db.release();
@@ -240,6 +240,7 @@ async function sendMeetingWorkbook(res, user) {
     'Duration (seconds)',
     'Status',
     'Retailer feedback',
+    'Rating (1–5)',
     'Feedback saved at (UTC)',
   ];
   const rows = [
@@ -255,6 +256,7 @@ async function sendMeetingWorkbook(res, user) {
       String(m.duration_seconds),
       m.ended_at ? 'Ended' : 'Active',
       m.feedback || '',
+      m.rating == null ? '' : String(m.rating),
       m.feedback_at?.toISOString(),
     ]),
   ];

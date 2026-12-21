@@ -108,7 +108,8 @@ export async function meetingChange(db, user, { requestId, passId, contact, meet
   }
 }
 
-export async function saveMeetingFeedback(db, user, id, value) {
+export async function saveMeetingFeedback(db, user, id, value, rating) {
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) fail('Choose a rating from 1 to 5.', 422);
   if (typeof value !== 'string' || !value.trim() || value.trim().length > 2000)
     fail('Enter feedback within 2000 characters.', 422);
   await db.beginTransaction();
@@ -120,11 +121,10 @@ export async function saveMeetingFeedback(db, user, id, value) {
     );
     if (!meeting) fail('Meeting not found.', 404);
     if (!meeting.ended_at) fail('End the meeting before adding feedback.');
-    await db.execute('UPDATE provider_meetings SET feedback=?,feedback_by=?,feedback_at=NOW(3) WHERE id=?', [
-      value.trim(),
-      user.id,
-      id,
-    ]);
+    await db.execute(
+      'UPDATE provider_meetings SET feedback=?,feedback_by=?,feedback_at=NOW(3),rating=? WHERE id=?',
+      [value.trim(), user.id, rating, id],
+    );
     await db.execute('UPDATE provider_leads SET notes=? WHERE id=?', [value.trim(), meeting.lead_id]);
     await db.commit();
   } catch (error) {

@@ -76,6 +76,7 @@ function ProviderLeadList({ account }) {
                       'Duration',
                       'Status',
                       'Meeting feedback',
+                      'Rating',
                       'Feedback saved (IST)',
                     ].map((title) => (
                       <th key={title}>{title}</th>
@@ -109,6 +110,7 @@ function ProviderLeadList({ account }) {
                         <td style={{ whiteSpace: 'pre-wrap' }}>
                           {m.feedback || (m.ended_at ? 'Feedback pending' : 'In progress')}
                         </td>
+                        <td>{m.rating == null ? 'Not rated' : `${m.rating}/5`}</td>
                         <td>
                           {m.feedback_at
                             ? new Date(m.feedback_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })

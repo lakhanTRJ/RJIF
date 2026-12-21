@@ -10,13 +10,19 @@ export default function ProviderPortal() {
     [error, setError] = useState(''),
     [message, setMessage] = useState(''),
     [busy, setBusy] = useState(false),
-    [consent, setConsent] = useState(false),
     [camera, setCamera] = useState(false),
     [selected, setSelected] = useState(null),
     [meetingResult, setMeetingResult] = useState(null),
     [search, setSearch] = useState(''),
-    [section, setSection] = useState('scan');
+    [leadPage, setLeadPage] = useState(1),
+    [section, setSection] = useState('overview');
   const scanRequest = useRef(null);
+  const leadDialog = useRef(null);
+  useEffect(() => {
+    if (!leadDialog.current) return;
+    if (selected && !leadDialog.current.open) leadDialog.current.showModal();
+    if (!selected && leadDialog.current.open) leadDialog.current.close();
+  }, [selected]);
   const video = useRef(null),
     stream = useRef(null),
     frame = useRef(null),
@@ -59,21 +65,18 @@ export default function ProviderPortal() {
         method: 'POST',
         body: JSON.stringify({
           ...(manual ? { pass_number: value } : { value }),
-          consent,
+          consent: true,
           request_id: scanRequest.current.id,
         }),
       });
       scanRequest.current = null;
       setSelected(null);
       setMeetingResult(lead);
-      setMessage(
-        lead.meetingAction === 'ended' ? 'Meeting ended. Please add your feedback.' : 'Meeting started.',
-      );
+      setMessage('');
       await load();
     } catch (e) {
       setError(e.message);
     } finally {
-      setConsent(false);
       scanning.current = false;
       setBusy(false);
     }
@@ -125,7 +128,7 @@ export default function ProviderPortal() {
   }
   function navigate(next) {
     stop();
-    setConsent(false);
+    setLeadPage(1);
     setSelected(null);
     setError('');
     setMessage('');
@@ -139,8 +142,7 @@ export default function ProviderPortal() {
       setUser(null);
       setLeads([]);
       setSelected(null);
-      setConsent(false);
-      setSection('scan');
+      setSection('overview');
       setError('');
       setMessage('');
     } catch (e) {
@@ -157,7 +159,7 @@ export default function ProviderPortal() {
     );
   if (!user)
     return (
-      <main className="provider-portal">
+      <main className="provider-portal provider-login">
         <img
           className="provider-login-logo"
           src="/reference/2025/07/Logo.jpg"
@@ -220,8 +222,10 @@ export default function ProviderPortal() {
         </p>
         <nav aria-label="Provider dashboard">
           {[
+            ['overview', 'Overview'],
             ['scan', 'Scan visitor'],
             ['leads', 'My leads'],
+            ['feedback', 'Feedback'],
             ['profile', 'My profile'],
           ].map(([key, label]) => (
             <button
@@ -242,7 +246,17 @@ export default function ProviderPortal() {
       <div className="provider-workspace">
         <header>
           <div>
-            <h1>{section === 'scan' ? 'Scan visitor' : section === 'leads' ? 'My leads' : 'My profile'}</h1>
+            <h1>
+              {
+                {
+                  overview: 'Overview',
+                  scan: 'Scan visitor',
+                  leads: 'My leads',
+                  feedback: 'Feedback',
+                  profile: 'My profile',
+                }[section]
+              }
+            </h1>
             <p>
               {user.company || 'Service provider'} · Booth {user.booth_code} · India Forum {user.event_year}
             </p>
@@ -254,23 +268,19 @@ export default function ProviderPortal() {
           </p>
         )}
         {message && <p role="status">{message}</p>}
-        <ProviderMeetings result={meetingResult} onSaved={load} />
+        <ProviderMeetings
+          result={meetingResult}
+          onSaved={load}
+          section={section}
+          leadCount={leads.length}
+          onNavigate={navigate}
+        />
         {section === 'scan' && (
           <section>
             <h2>Scan pass to start or end a meeting</h2>
             <p>
-              Ask the visitor before scanning. Their name, company, email and mobile will be shared with your
-              company for follow-up. Scanning here does not check them into the event.
+              Ask permission before scanning. Scanning saves the visitor’s contact details for your company.
             </p>
-            <label className="provider-consent">
-              <input
-                type="checkbox"
-                checked={consent}
-                disabled={camera || busy}
-                onChange={(e) => setConsent(e.target.checked)}
-              />
-              The visitor has agreed to share their contact details with {user.company || 'our company'}.
-            </label>
             <video
               ref={video}
               autoPlay
@@ -281,7 +291,7 @@ export default function ProviderPortal() {
             {camera ? (
               <button onClick={stop}>Stop camera</button>
             ) : (
-              <button disabled={!consent || busy} onClick={start}>
+              <button disabled={busy} onClick={start}>
                 Start camera
               </button>
             )}
@@ -303,7 +313,7 @@ export default function ProviderPortal() {
                 />
               </label>
               <p>Enter the Pass ID printed below the QR code on the delegate pass.</p>
-              <button disabled={!consent || busy || camera}>Scan pass</button>
+              <button disabled={busy || camera}>Scan pass</button>
             </form>
           </section>
         )}
@@ -344,8 +354,7 @@ export default function ProviderPortal() {
                   setUser(null);
                   setLeads([]);
                   setSelected(null);
-                  setConsent(false);
-                  setSection('scan');
+                  setSection('overview');
                   setMessage('Password updated. Please log in with your new password.');
                 } catch (err) {
                   setError(err.message);
@@ -384,29 +393,34 @@ export default function ProviderPortal() {
             </form>
           </section>
         )}
-        {selected && (
-          <section>
-            <h2>{selected.full_name}</h2>
-            <p>{selected.company}</p>
-            <p>
-              {selected.email} · {selected.phone}
-            </p>
-            <p>
-              Record feedback after ending the meeting. Use Meeting history above to view or edit feedback for
-              each visit.
-            </p>
-            {selected.notes && (
-              <p style={{ whiteSpace: 'pre-wrap' }}>
-                <strong>Latest retailer feedback:</strong>
-                <br />
-                {selected.notes}
+        <dialog
+          ref={leadDialog}
+          className="provider-feedback-dialog"
+          aria-label="Visitor details"
+          onCancel={() => setSelected(null)}
+          onClose={() => setSelected(null)}
+        >
+          {selected && (
+            <div>
+              <h2>{selected.full_name}</h2>
+              <p>{selected.company}</p>
+              <p>
+                {selected.email} · {selected.phone}
               </p>
-            )}
-            <button type="button" onClick={() => setSelected(null)}>
-              Close details
-            </button>
-          </section>
-        )}
+              <p>View ratings and meeting notes in the Feedback tab.</p>
+              {selected.notes && (
+                <p style={{ whiteSpace: 'pre-wrap' }}>
+                  <strong>Latest retailer feedback:</strong>
+                  <br />
+                  {selected.notes}
+                </p>
+              )}
+              <button type="button" onClick={() => setSelected(null)}>
+                Close details
+              </button>
+            </div>
+          )}
+        </dialog>
         {section === 'leads' && (
           <section>
             <h2>My leads ({leads.length})</h2>
@@ -416,23 +430,51 @@ export default function ProviderPortal() {
             </a>
             <label>
               Search your leads
-              <input value={search} onChange={(e) => setSearch(e.target.value)} />
+              <input
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setLeadPage(1);
+                }}
+              />
             </label>
             {!leads.length && <p>No visitors scanned yet.</p>}
-            <div className="provider-leads">
-              {filtered.map((l) => (
-                <button key={l.id} className="provider-lead" onClick={() => setSelected(l)}>
-                  <strong>{l.full_name}</strong>
-                  <span>{l.company}</span>
-                  <small>
-                    {l.notes?.trim() ? 'Feedback available · View details' : 'View visitor details'}
-                  </small>
-                  <small>
-                    {l.email} · {l.phone}
-                  </small>
-                </button>
-              ))}
+            <div className="provider-leads provider-lead-list">
+              {filtered
+                .slice(
+                  (Math.min(leadPage, Math.max(1, Math.ceil(filtered.length / 8))) - 1) * 8,
+                  Math.min(leadPage, Math.max(1, Math.ceil(filtered.length / 8))) * 8,
+                )
+                .map((l) => (
+                  <button key={l.id} className="provider-lead" onClick={() => setSelected(l)}>
+                    <strong>{l.full_name}</strong>
+                    <span>{l.company}</span>
+                    <small>
+                      {l.notes?.trim() ? 'Feedback available · View details' : 'View visitor details'}
+                    </small>
+                    <small>
+                      {l.email} · {l.phone}
+                    </small>
+                  </button>
+                ))}
             </div>
+            {filtered.length > 8 && (
+              <div className="provider-pagination">
+                <button disabled={leadPage <= 1} onClick={() => setLeadPage((page) => page - 1)}>
+                  Previous
+                </button>
+                <span>
+                  Page {Math.min(leadPage, Math.max(1, Math.ceil(filtered.length / 8)))} of{' '}
+                  {Math.ceil(filtered.length / 8)}
+                </span>
+                <button
+                  disabled={leadPage >= Math.ceil(filtered.length / 8)}
+                  onClick={() => setLeadPage((page) => page + 1)}
+                >
+                  Next
+                </button>
+              </div>
+            )}
           </section>
         )}
       </div>
