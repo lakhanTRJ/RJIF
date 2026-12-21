@@ -4,8 +4,16 @@ import DetailsPopup from './DetailsPopup.jsx';
 function ProviderLeadList({ account }) {
   const dialog = useRef(null),
     [rows, setRows] = useState([]),
+    [meetings, setMeetings] = useState([]),
     [error, setError] = useState(''),
-    [loading, setLoading] = useState(false);
+    [loading, setLoading] = useState(false),
+    [feedbackFilter, setFeedbackFilter] = useState('all');
+  const withFeedback = rows.filter((row) => row.notes?.trim()).length;
+  const visibleRows = rows.filter(
+    (row) =>
+      feedbackFilter === 'all' ||
+      (feedbackFilter === 'with' ? Boolean(row.notes?.trim()) : !row.notes?.trim()),
+  );
   return (
     <>
       <button
@@ -14,9 +22,16 @@ function ProviderLeadList({ account }) {
         onClick={async () => {
           dialog.current.showModal();
           setLoading(true);
+          setRows([]);
+          setFeedbackFilter('all');
           setError('');
           try {
-            setRows(await api(`/admin/service-provider/accounts/${account.id}/leads`));
+            const [leads, history] = await Promise.all([
+              api(`/admin/service-provider/accounts/${account.id}/leads`),
+              api(`/admin/service-provider/accounts/${account.id}/meetings`),
+            ]);
+            setRows(leads);
+            setMeetings(history);
           } catch (e) {
             setError(e.message);
           } finally {
@@ -24,7 +39,7 @@ function ProviderLeadList({ account }) {
           }
         }}
       >
-        View leads
+        View leads / feedback
       </button>
       <dialog ref={dialog} className="awards-editor-dialog" aria-label={`${account.company_name} leads`}>
         <h2>{account.company_name} — leads</h2>
@@ -34,29 +49,107 @@ function ProviderLeadList({ account }) {
         <a className="button small" href={`/api/admin/service-provider/accounts/${account.id}/leads.xlsx`}>
           Download Excel
         </a>
+        <a className="button small" href={`/api/admin/service-provider/accounts/${account.id}/meetings.xlsx`}>
+          Download meeting Excel
+        </a>
         {error && <p role="alert">{error}</p>}
         {loading ? (
           <p>Loading…</p>
         ) : (
           <>
-            <p>{rows.length} visitor(s)</p>
+            <h3>
+              Meetings ({meetings.length}) · {meetings.filter((m) => !m.ended_at).length} active
+            </h3>
+            <p>
+              Each visit has its own start, end, duration and feedback. The feedback filter also applies to
+              meeting history.
+            </p>
             <div className="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    {['Name', 'Company', 'Email', 'Mobile', 'Notes', 'Shared at'].map((t) => (
+                    {[
+                      'Retailer',
+                      'Company',
+                      'Started (IST)',
+                      'Ended (IST)',
+                      'Duration',
+                      'Status',
+                      'Meeting feedback',
+                      'Feedback saved (IST)',
+                    ].map((title) => (
+                      <th key={title}>{title}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {meetings
+                    .filter(
+                      (m) =>
+                        feedbackFilter === 'all' ||
+                        (feedbackFilter === 'with' ? Boolean(m.feedback_at) : !m.feedback_at),
+                    )
+                    .map((m) => (
+                      <tr key={m.id}>
+                        <td>{m.full_name}</td>
+                        <td>{m.company}</td>
+                        <td>
+                          {new Date(m.started_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
+                        </td>
+                        <td>
+                          {m.ended_at
+                            ? new Date(m.ended_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })
+                            : '—'}
+                        </td>
+                        <td>
+                          {Math.floor(Number(m.duration_seconds) / 60)} min {Number(m.duration_seconds) % 60}{' '}
+                          sec
+                        </td>
+                        <td>{m.ended_at ? 'Ended' : 'Active'}</td>
+                        <td style={{ whiteSpace: 'pre-wrap' }}>
+                          {m.feedback || (m.ended_at ? 'Feedback pending' : 'In progress')}
+                        </td>
+                        <td>
+                          {m.feedback_at
+                            ? new Date(m.feedback_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })
+                            : '—'}
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+            <h3>Visitor list</h3>
+            <p>
+              {rows.length} visitor(s) · {withFeedback} with feedback · {rows.length - withFeedback} awaiting
+              feedback
+            </p>
+            <label>
+              Retailer feedback
+              <select value={feedbackFilter} onChange={(event) => setFeedbackFilter(event.target.value)}>
+                <option value="all">All visitors</option>
+                <option value="with">With feedback</option>
+                <option value="without">Without feedback</option>
+              </select>
+            </label>
+            {!visibleRows.length && <p>No visitors match this filter.</p>}
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    {['Name', 'Company', 'Email', 'Mobile', 'Retailer feedback', 'Shared at'].map((t) => (
                       <th key={t}>{t}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((r) => (
+                  {visibleRows.map((r) => (
                     <tr key={r.id}>
                       <td>{r.full_name}</td>
                       <td>{r.company}</td>
                       <td>{r.email}</td>
                       <td>{r.phone}</td>
-                      <td>{r.notes || '—'}</td>
+                      <td style={{ whiteSpace: 'pre-wrap' }}>{r.notes || 'Not added yet'}</td>
                       <td>
                         {new Date(r.consented_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
                       </td>

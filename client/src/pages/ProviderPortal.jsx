@@ -1,3 +1,4 @@
+import ProviderMeetings from '../components/ProviderMeetings.jsx';
 import { useEffect, useRef, useState } from 'react';
 import jsQR from 'jsqr';
 import { api } from '../api.js';
@@ -12,8 +13,10 @@ export default function ProviderPortal() {
     [consent, setConsent] = useState(false),
     [camera, setCamera] = useState(false),
     [selected, setSelected] = useState(null),
+    [meetingResult, setMeetingResult] = useState(null),
     [search, setSearch] = useState(''),
     [section, setSection] = useState('scan');
+  const scanRequest = useRef(null);
   const video = useRef(null),
     stream = useRef(null),
     frame = useRef(null),
@@ -49,12 +52,23 @@ export default function ProviderPortal() {
     setError('');
     setMessage('');
     try {
+      const scanKey = JSON.stringify([manual, value]);
+      if (scanRequest.current?.key !== scanKey)
+        scanRequest.current = { key: scanKey, id: crypto.randomUUID() };
       const lead = await api('/provider/scan', {
         method: 'POST',
-        body: JSON.stringify({ ...(manual ? { pass_number: value } : { value }), consent }),
+        body: JSON.stringify({
+          ...(manual ? { pass_number: value } : { value }),
+          consent,
+          request_id: scanRequest.current.id,
+        }),
       });
-      setSelected(lead);
-      setMessage('Visitor saved. Repeat scans update the same lead.');
+      scanRequest.current = null;
+      setSelected(null);
+      setMeetingResult(lead);
+      setMessage(
+        lead.meetingAction === 'ended' ? 'Meeting ended. Please add your feedback.' : 'Meeting started.',
+      );
       await load();
     } catch (e) {
       setError(e.message);
@@ -240,9 +254,10 @@ export default function ProviderPortal() {
           </p>
         )}
         {message && <p role="status">{message}</p>}
+        <ProviderMeetings result={meetingResult} onSaved={load} />
         {section === 'scan' && (
           <section>
-            <h2>Scan visitor pass</h2>
+            <h2>Scan pass to start or end a meeting</h2>
             <p>
               Ask the visitor before scanning. Their name, company, email and mobile will be shared with your
               company for follow-up. Scanning here does not check them into the event.
@@ -288,7 +303,7 @@ export default function ProviderPortal() {
                 />
               </label>
               <p>Enter the Pass ID printed below the QR code on the delegate pass.</p>
-              <button disabled={!consent || busy || camera}>Save visitor</button>
+              <button disabled={!consent || busy || camera}>Scan pass</button>
             </form>
           </section>
         )}
@@ -376,35 +391,20 @@ export default function ProviderPortal() {
             <p>
               {selected.email} · {selected.phone}
             </p>
-            <form
-              key={selected.id}
-              onSubmit={async (e) => {
-                e.preventDefault();
-                setBusy(true);
-                try {
-                  await api(`/provider/leads/${selected.id}`, {
-                    method: 'PUT',
-                    body: JSON.stringify({ notes: new FormData(e.currentTarget).get('notes') }),
-                  });
-                  await load();
-                  setSelected(null);
-                  setMessage('Notes saved.');
-                } catch (err) {
-                  setError(err.message);
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              <label>
-                Follow-up notes
-                <textarea name="notes" maxLength="2000" defaultValue={selected.notes || ''} />
-              </label>
-              <button disabled={busy}>Save notes</button>
-              <button type="button" onClick={() => setSelected(null)}>
-                Close details
-              </button>
-            </form>
+            <p>
+              Record feedback after ending the meeting. Use Meeting history above to view or edit feedback for
+              each visit.
+            </p>
+            {selected.notes && (
+              <p style={{ whiteSpace: 'pre-wrap' }}>
+                <strong>Latest retailer feedback:</strong>
+                <br />
+                {selected.notes}
+              </p>
+            )}
+            <button type="button" onClick={() => setSelected(null)}>
+              Close details
+            </button>
           </section>
         )}
         {section === 'leads' && (
@@ -424,6 +424,9 @@ export default function ProviderPortal() {
                 <button key={l.id} className="provider-lead" onClick={() => setSelected(l)}>
                   <strong>{l.full_name}</strong>
                   <span>{l.company}</span>
+                  <small>
+                    {l.notes?.trim() ? 'Feedback available · View details' : 'View visitor details'}
+                  </small>
                   <small>
                     {l.email} · {l.phone}
                   </small>

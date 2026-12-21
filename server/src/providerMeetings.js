@@ -1,0 +1,134 @@
+const fail = (message, status = 409) => {
+  throw Object.assign(new Error(message), { status });
+};
+const scope = (user) => [user.booth_code, user.event_year, user.company_key];
+export const meetingSelect = `SELECT m.*,l.full_name,l.company,l.email,l.phone,l.booth_code,l.event_year,
+ TIMESTAMPDIFF(SECOND,m.started_at,COALESCE(m.ended_at,NOW(3))) AS duration_seconds
+ FROM provider_meetings m JOIN provider_leads l ON l.id=m.lead_id`;
+
+export async function meetingsFor(db, user) {
+  const [rows] = await db.execute(
+    `${meetingSelect} WHERE l.booth_code=? AND l.event_year=? AND l.company_key=? ORDER BY (m.ended_at IS NULL) DESC,(m.feedback_at IS NULL) DESC,m.id DESC`,
+    scope(user),
+  );
+  return rows;
+}
+
+export async function meetingChange(db, user, { requestId, passId, contact, meetingId }) {
+  if (typeof requestId !== 'string' || !/^[a-f0-9-]{36}$/i.test(requestId))
+    fail('Reload the page and try again.', 422);
+  await db.beginTransaction();
+  try {
+    // Every device for this booth locks the same row before checking capacity.
+    const [[booth]] = await db.execute(
+      'SELECT event_year,allocation_name FROM service_booths WHERE code=? FOR UPDATE',
+      [user.booth_code],
+    );
+    if (
+      !booth ||
+      Number(booth.event_year) !== Number(user.event_year) ||
+      booth.allocation_name?.trim().toLowerCase() !== user.company?.trim().toLowerCase()
+    )
+      fail('Your booth allocation has changed. Contact the organiser.', 403);
+    const [[prior]] = await db.execute(
+      'SELECT meeting_id,action FROM provider_meeting_requests WHERE booth_code=? AND event_year=? AND company_key=? AND request_id=?',
+      [...scope(user), requestId],
+    );
+    let action = prior?.action,
+      id = prior?.meeting_id;
+    if (!prior) {
+      let lead;
+      if (meetingId) {
+        const [[existing]] = await db.execute(
+          `${meetingSelect} WHERE m.id=? AND l.booth_code=? AND l.event_year=? AND l.company_key=? FOR UPDATE`,
+          [meetingId, ...scope(user)],
+        );
+        if (!existing) fail('Meeting not found.', 404);
+        id = existing.id;
+        action = 'ended';
+      } else {
+        if (!passId || !contact) fail('A valid delegate pass is required.', 422);
+        await db.execute(
+          `INSERT INTO provider_leads (booth_code,event_year,company_key,pass_id,collected_by,full_name,company,email,phone) VALUES (?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE full_name=VALUES(full_name),company=VALUES(company),email=VALUES(email),phone=VALUES(phone),last_scanned_at=NOW()`,
+          [...scope(user), passId, user.id, contact.full_name, contact.company, contact.email, contact.phone],
+        );
+        [[lead]] = await db.execute(
+          'SELECT id FROM provider_leads WHERE booth_code=? AND event_year=? AND company_key=? AND pass_id=? FOR UPDATE',
+          [...scope(user), passId],
+        );
+        const [[active]] = await db.execute(
+          'SELECT id FROM provider_meetings WHERE lead_id=? AND ended_at IS NULL FOR UPDATE',
+          [lead.id],
+        );
+        if (active) {
+          id = active.id;
+          action = 'ended';
+        } else {
+          const [[capacity]] = await db.execute(
+            'SELECT COUNT(*) AS total FROM provider_meetings m JOIN provider_leads l ON l.id=m.lead_id WHERE l.booth_code=? AND l.event_year=? AND l.company_key=? AND m.ended_at IS NULL',
+            scope(user),
+          );
+          if (Number(capacity.total) >= 2)
+            fail('Two meetings are already active. End a meeting before starting another.');
+          const [created] = await db.execute(
+            'INSERT INTO provider_meetings (lead_id,started_by) VALUES (?,?)',
+            [lead.id, user.id],
+          );
+          id = created.insertId;
+          action = 'started';
+        }
+      }
+      if (action === 'ended')
+        await db.execute(
+          'UPDATE provider_meetings SET ended_at=NOW(3),ended_by=? WHERE id=? AND ended_at IS NULL',
+          [user.id, id],
+        );
+      await db.execute(
+        'INSERT INTO provider_meeting_requests (booth_code,event_year,company_key,request_id,meeting_id,action) VALUES (?,?,?,?,?,?)',
+        [...scope(user), requestId, id, action],
+      );
+    }
+    const [[meeting]] = await db.execute(
+      `${meetingSelect} WHERE m.id=? AND l.booth_code=? AND l.event_year=? AND l.company_key=?`,
+      [id, ...scope(user)],
+    );
+    await db.commit();
+    return {
+      id: meeting.lead_id,
+      full_name: meeting.full_name,
+      company: meeting.company,
+      email: meeting.email,
+      phone: meeting.phone,
+      meeting,
+      meetingAction: action,
+    };
+  } catch (error) {
+    await db.rollback();
+    throw error;
+  }
+}
+
+export async function saveMeetingFeedback(db, user, id, value) {
+  if (typeof value !== 'string' || !value.trim() || value.trim().length > 2000)
+    fail('Enter feedback within 2000 characters.', 422);
+  await db.beginTransaction();
+  try {
+    await db.execute('SELECT code FROM service_booths WHERE code=? FOR UPDATE', [user.booth_code]);
+    const [[meeting]] = await db.execute(
+      `${meetingSelect} WHERE m.id=? AND l.booth_code=? AND l.event_year=? AND l.company_key=? FOR UPDATE`,
+      [id, ...scope(user)],
+    );
+    if (!meeting) fail('Meeting not found.', 404);
+    if (!meeting.ended_at) fail('End the meeting before adding feedback.');
+    await db.execute('UPDATE provider_meetings SET feedback=?,feedback_by=?,feedback_at=NOW(3) WHERE id=?', [
+      value.trim(),
+      user.id,
+      id,
+    ]);
+    await db.execute('UPDATE provider_leads SET notes=? WHERE id=?', [value.trim(), meeting.lead_id]);
+    await db.commit();
+  } catch (error) {
+    await db.rollback();
+    throw error;
+  }
+}

@@ -1,3 +1,4 @@
+import { meetingChange, meetingsFor, saveMeetingFeedback } from './providerMeetings.js';
 import crypto from 'node:crypto';
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
@@ -132,25 +133,45 @@ providerRouter.post(
       req.provider,
       req.body.consent,
     );
-    await query(
-      `INSERT INTO provider_leads (booth_code,event_year,company_key,pass_id,collected_by,full_name,company,email,phone) VALUES (?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE full_name=VALUES(full_name),company=VALUES(company),email=VALUES(email),phone=VALUES(phone),last_scanned_at=NOW()`,
-      [
-        req.provider.booth_code,
-        req.provider.event_year,
-        req.provider.company_key,
-        pass.id,
-        req.provider.id,
-        contact.full_name,
-        contact.company,
-        contact.email,
-        contact.phone,
-      ],
-    );
-    const [lead] = await query(
-      'SELECT id,full_name,company,email,phone,notes,consented_at,last_scanned_at FROM provider_leads WHERE booth_code=? AND event_year=? AND company_key=? AND pass_id=?',
-      [req.provider.booth_code, req.provider.event_year, req.provider.company_key, pass.id],
-    );
-    res.json(lead);
+    const db = await pool.getConnection();
+    try {
+      res.json(
+        await meetingChange(db, req.provider, { requestId: req.body.request_id, passId: pass.id, contact }),
+      );
+    } finally {
+      db.release();
+    }
+  }),
+);
+providerRouter.get(
+  '/meetings',
+  wrap(async (req, res) => res.json(await meetingsFor(pool, req.provider))),
+);
+providerRouter.post(
+  '/meetings/:id/end',
+  requireCsrf,
+  wrap(async (req, res) => {
+    const db = await pool.getConnection();
+    try {
+      res.json(
+        await meetingChange(db, req.provider, { requestId: req.body.request_id, meetingId: req.params.id }),
+      );
+    } finally {
+      db.release();
+    }
+  }),
+);
+providerRouter.put(
+  '/meetings/:id/feedback',
+  requireCsrf,
+  wrap(async (req, res) => {
+    const db = await pool.getConnection();
+    try {
+      await saveMeetingFeedback(db, req.provider, req.params.id, req.body.feedback);
+      res.json({ ok: true });
+    } finally {
+      db.release();
+    }
   }),
 );
 providerRouter.put(
@@ -158,7 +179,7 @@ providerRouter.put(
   requireCsrf,
   wrap(async (req, res) => {
     const notes = String(req.body.notes || '').trim();
-    if (notes.length > 2000) fail('Notes must be within 2000 characters.');
+    if (notes.length > 2000) fail('Feedback must be within 2000 characters.');
     const result = await query(
       'UPDATE provider_leads SET notes=? WHERE id=? AND booth_code=? AND event_year=? AND company_key=?',
       [notes, req.params.id, req.provider.booth_code, req.provider.event_year, req.provider.company_key],
@@ -168,7 +189,15 @@ providerRouter.put(
   }),
 );
 async function sendLeadWorkbook(res, rows, user) {
-  const cols = ['Name', 'Company', 'Email', 'Mobile', 'Notes', 'Shared at (UTC)', 'Last scan (UTC)'];
+  const cols = [
+    'Name',
+    'Company',
+    'Email',
+    'Mobile',
+    'Retailer feedback',
+    'Shared at (UTC)',
+    'Last scan (UTC)',
+  ];
   const clean = (v) =>
     String(v ?? '')
       .split('')
@@ -198,7 +227,82 @@ providerRouter.get(
   '/leads.xlsx',
   wrap(async (req, res) => sendLeadWorkbook(res, await leadsFor(req.provider), req.provider)),
 );
+async function sendMeetingWorkbook(res, user) {
+  const meetings = await meetingsFor(pool, user);
+  const columns = [
+    'Meeting ID',
+    'Retailer',
+    'Company',
+    'Email',
+    'Mobile',
+    'Started at (UTC)',
+    'Ended at (UTC)',
+    'Duration (seconds)',
+    'Status',
+    'Retailer feedback',
+    'Feedback saved at (UTC)',
+  ];
+  const rows = [
+    columns,
+    ...meetings.map((m) => [
+      String(m.id),
+      m.full_name,
+      m.company,
+      m.email,
+      m.phone,
+      m.started_at?.toISOString(),
+      m.ended_at?.toISOString(),
+      String(m.duration_seconds),
+      m.ended_at ? 'Ended' : 'Active',
+      m.feedback || '',
+      m.feedback_at?.toISOString(),
+    ]),
+  ];
+  const file = await writeExcelFile(
+    rows.map((row, index) =>
+      row.map((value) => ({
+        value: String(value ?? ''),
+        type: String,
+        ...(index === 0 ? { fontWeight: 'bold' } : {}),
+      })),
+    ),
+  ).toBuffer();
+  res
+    .type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    .attachment(`booth-${user.booth_code}-${user.event_year}-meetings.xlsx`)
+    .send(file);
+}
+providerRouter.get(
+  '/meetings.xlsx',
+  wrap(async (req, res) => sendMeetingWorkbook(res, req.provider)),
+);
 export function mountProviderAccountAdmin(router, admin, csrf) {
+  router.get(
+    '/service-provider/accounts/:id/meetings.xlsx',
+    admin,
+    wrap(async (req, res) => {
+      const [account] = await query(
+        'SELECT booth_code,event_year,company_key FROM provider_accounts WHERE id=?',
+        [req.params.id],
+      );
+      if (!account) fail('Provider not found.', 404);
+      await sendMeetingWorkbook(res, account);
+    }),
+  );
+
+  router.get(
+    '/service-provider/accounts/:id/meetings',
+    admin,
+    wrap(async (req, res) => {
+      const [account] = await query(
+        'SELECT booth_code,event_year,company_key FROM provider_accounts WHERE id=?',
+        [req.params.id],
+      );
+      if (!account) fail('Provider not found.', 404);
+      res.json(await meetingsFor(pool, account));
+    }),
+  );
+
   router.get(
     '/service-provider/accounts/:id/leads',
     admin,

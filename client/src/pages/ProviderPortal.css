@@ -275,3 +275,36 @@
     height: 80px;
   }
 }
+
+.provider-feedback-dialog {
+  width: min(560px, calc(100% - 32px));
+  max-height: 85vh;
+  overflow-y: auto;
+  border: 1px solid #ddd;
+  border-radius: 14px;
+  padding: 24px;
+  color: #211d1e;
+}
+.provider-feedback-dialog::backdrop {
+  background: #0009;
+}
+.provider-feedback-dialog textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 140px;
+  margin: 12px 0;
+  padding: 12px;
+  font: inherit;
+}
+.provider-feedback-dialog button {
+  padding: 12px 18px;
+  margin: 8px 8px 0 0;
+  cursor: pointer;
+}
+.provider-meetings article {
+  padding: 16px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  margin: 12px 0;
+}

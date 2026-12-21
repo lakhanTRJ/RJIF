@@ -76,6 +76,7 @@ test(
           .send({
             value: `https://retailjewellerindiaforum.com/delegate-pass/?token=${encodeURIComponent(token)}`,
             consent,
+            request_id: crypto.randomUUID(),
           });
       assert.equal((await a.post('/api/provider/scan').send({ value: token, consent: true })).status, 403);
       assert.equal((await scan(a, ac, false)).status, 422);
@@ -84,7 +85,10 @@ test(
       assert.equal(capture.body.email, 'visitor@example.invalid');
       assert.equal((await scan(a, ac)).body.id, capture.body.id);
       const manualScan = (id, consent = true) =>
-        a.post('/api/provider/scan').set('X-CSRF-Token', ac).send({ pass_number: id, consent });
+        a
+          .post('/api/provider/scan')
+          .set('X-CSRF-Token', ac)
+          .send({ pass_number: id, consent, request_id: crypto.randomUUID() });
       assert.equal((await manualScan(number.toLowerCase())).body.id, capture.body.id);
       assert.equal((await manualScan(number, false)).status, 422);
       assert.equal((await manualScan('RJIF-2027-UNKNOWN')).status, 422);
@@ -137,6 +141,131 @@ test(
         `/api/admin/service-provider/accounts/${ids.accounts[0]}/leads.xlsx`,
       );
       assert.equal(adminExport.status, 200);
+
+      // Two browsers using the same account remain logged in and share meeting capacity.
+      const device2 = request.agent(app);
+      assert.equal(
+        (await device2.post('/api/provider/login').send({ email: `a-${suffix}@example.invalid`, password }))
+          .status,
+        200,
+      );
+      const dcsrf = (await device2.get('/api/provider/session')).body.csrfToken;
+      assert.equal((await a.get('/api/provider/session')).status, 200);
+      const originalMeetings = (await a.get('/api/provider/meetings')).body;
+      const open = originalMeetings.find((m) => !m.ended_at);
+      if (open)
+        assert.equal(
+          (
+            await a
+              .post(`/api/provider/meetings/${open.id}/end`)
+              .set('X-CSRF-Token', ac)
+              .send({ request_id: crypto.randomUUID() })
+          ).status,
+          200,
+        );
+      const extraPasses = [];
+      for (let n = 2; n <= 4; n++) {
+        const newNumber = `RJIF-2027-${crypto.randomBytes(5).toString('hex').toUpperCase()}`;
+        const at = await query(
+          'INSERT INTO order_attendees (order_id,attendee_number,full_name,email,phone) VALUES (?,?,?,?,?)',
+          [ids.order, n, `Retailer ${n}`, 'retailer@example.invalid', '111'],
+        );
+        await query(
+          'INSERT INTO digital_passes (order_id,attendee_id,pass_number,qr_token_hash) VALUES (?,?,?,?)',
+          [ids.order, at.insertId, newNumber, sha256(passToken(newNumber))],
+        );
+        extraPasses.push(newNumber);
+      }
+      const scanDevice = (agent, csrf, pass_number, request_id = crypto.randomUUID()) =>
+        agent
+          .post('/api/provider/scan')
+          .set('X-CSRF-Token', csrf)
+          .send({ pass_number, consent: true, request_id });
+      const concurrent = await Promise.all(
+        extraPasses.map((pass_number, index) =>
+          scanDevice(index % 2 ? device2 : a, index % 2 ? dcsrf : ac, pass_number),
+        ),
+      );
+      assert.deepEqual(concurrent.map((r) => r.status).sort(), [200, 200, 409]);
+      const shared = (await device2.get('/api/provider/meetings')).body.filter((m) => !m.ended_at);
+      assert.equal(shared.length, 2);
+      assert.equal((await a.get('/api/provider/meetings')).body.filter((m) => !m.ended_at).length, 2);
+      const first = concurrent.find((r) => r.status === 200);
+      const firstPass = extraPasses[concurrent.indexOf(first)];
+      const activeFeedback = await a
+        .put(`/api/provider/meetings/${first.body.meeting.id}/feedback`)
+        .set('X-CSRF-Token', ac)
+        .send({ feedback: 'Too soon' });
+      assert.equal(activeFeedback.status, 409);
+      const key = crypto.randomUUID();
+      const ending = await scanDevice(device2, dcsrf, firstPass, key);
+      assert.equal(ending.body.meetingAction, 'ended');
+      assert.ok(ending.body.meeting.ended_at);
+      const retry = await scanDevice(device2, dcsrf, firstPass, key);
+      assert.equal(retry.body.meeting.id, ending.body.meeting.id);
+      assert.equal(retry.body.meetingAction, 'ended');
+      assert.equal((await a.get('/api/provider/meetings')).body.filter((m) => !m.ended_at).length, 1);
+      assert.equal(
+        (
+          await b
+            .post(`/api/provider/meetings/${ending.body.meeting.id}/end`)
+            .set('X-CSRF-Token', bc)
+            .send({ request_id: crypto.randomUUID() })
+        ).status,
+        404,
+      );
+      assert.equal(
+        (
+          await b
+            .put(`/api/provider/meetings/${ending.body.meeting.id}/feedback`)
+            .set('X-CSRF-Token', bc)
+            .send({ feedback: 'Not mine' })
+        ).status,
+        404,
+      );
+      assert.equal(
+        (
+          await a
+            .put(`/api/provider/meetings/${ending.body.meeting.id}/feedback`)
+            .set('X-CSRF-Token', ac)
+            .send({ feedback: 'Interested in CRM; follow up next week.' })
+        ).status,
+        200,
+      );
+      const retryStartKey = crypto.randomUUID();
+      const revisited = await scanDevice(a, ac, firstPass, retryStartKey);
+      assert.equal(revisited.body.meetingAction, 'started');
+      assert.notEqual(revisited.body.meeting.id, ending.body.meeting.id);
+      assert.equal((await scanDevice(a, ac, firstPass, retryStartKey)).body.meetingAction, 'started');
+      assert.equal((await a.get('/api/provider/meetings')).body.filter((m) => !m.ended_at).length, 2);
+      const endButton = await device2
+        .post(`/api/provider/meetings/${revisited.body.meeting.id}/end`)
+        .set('X-CSRF-Token', dcsrf)
+        .send({ request_id: crypto.randomUUID() });
+      assert.equal(endButton.body.meetingAction, 'ended');
+      assert.equal(
+        (
+          await device2
+            .post(`/api/provider/meetings/${revisited.body.meeting.id}/end`)
+            .set('X-CSRF-Token', dcsrf)
+            .send({ request_id: crypto.randomUUID() })
+        ).body.meeting.ended_at,
+        endButton.body.meeting.ended_at,
+      );
+      const adminMeetings = await admin.get(
+        `/api/admin/service-provider/accounts/${ids.accounts[0]}/meetings`,
+      );
+      assert.equal(adminMeetings.status, 200);
+      assert.equal(
+        adminMeetings.body.find((m) => m.id === ending.body.meeting.id).feedback,
+        'Interested in CRM; follow up next week.',
+      );
+      assert.ok(adminMeetings.body.find((m) => m.id === ending.body.meeting.id).duration_seconds >= 0);
+      assert.equal(
+        (await admin.get(`/api/admin/service-provider/accounts/${ids.accounts[0]}/meetings.xlsx`)).status,
+        200,
+      );
+      assert.equal((await a.get('/api/provider/meetings.xlsx')).status, 200);
 
       // Reassigning the same booth cannot expose a former company's leads.
       await query("UPDATE service_booths SET allocation_name='New fixture company' WHERE code='BR-1'");
@@ -253,7 +382,21 @@ test(
       assert.equal((await b.get('/api/provider/leads')).status, 401);
     } finally {
       await query("UPDATE service_booths SET allocation_name='Inverness' WHERE code='BR-1'");
-      if (ids.pass) await query('DELETE FROM provider_leads WHERE pass_id=?', [ids.pass]);
+      if (ids.order) {
+        await query(
+          'DELETE r FROM provider_meeting_requests r JOIN provider_meetings m ON m.id=r.meeting_id JOIN provider_leads l ON l.id=m.lead_id JOIN digital_passes p ON p.id=l.pass_id WHERE p.order_id=?',
+          [ids.order],
+        );
+        await query(
+          'DELETE m FROM provider_meetings m JOIN provider_leads l ON l.id=m.lead_id JOIN digital_passes p ON p.id=l.pass_id WHERE p.order_id=?',
+          [ids.order],
+        );
+        await query(
+          'DELETE l FROM provider_leads l JOIN digital_passes p ON p.id=l.pass_id WHERE p.order_id=?',
+          [ids.order],
+        );
+        await query('DELETE FROM digital_passes WHERE order_id=?', [ids.order]);
+      }
       if (ids.accounts?.length)
         for (const id of ids.accounts) await query('DELETE FROM provider_accounts WHERE id=?', [id]);
       if (ids.pass) await query('DELETE FROM digital_passes WHERE id=?', [ids.pass]);
