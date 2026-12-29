@@ -1,3 +1,4 @@
+import { drawPassText } from './passPdfLayout.js';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
@@ -158,12 +159,27 @@ export async function passPdf(pass) {
       .fillColor('#171717')
       .fontSize(12)
       .text('DELEGATE PASS', 40, 150, { align: 'center', characterSpacing: 2 });
-    doc.fontSize(23).text(pass.full_name || 'Delegate', 40, 180, { align: 'center' });
-    doc
-      .fontSize(12)
-      .fillColor('#555')
-      .text(pass.company || '', 40, 215, { align: 'center' });
-    doc.image(qr, (doc.page.width - 210) / 2, 245, { width: 210 });
+    const width = doc.page.width - 80;
+    const name = drawPassText(doc, pass.full_name || 'Delegate', {
+      x: 40,
+      y: 180,
+      width,
+      fontSize: 23,
+      minFontSize: 11,
+      maxHeight: 60,
+    });
+    const company = drawPassText(doc, pass.company, {
+      x: 40,
+      y: Math.max(215, name.bottom + 10),
+      width,
+      fontSize: 12,
+      minFontSize: 9,
+      maxHeight: 42,
+      color: '#555',
+    });
+    const qrTop = Math.max(245, company.bottom + 16);
+    const qrSize = Math.min(210, 455 - qrTop);
+    doc.image(qr, (doc.page.width - qrSize) / 2, qrTop, { width: qrSize });
     doc.fillColor('#171717').fontSize(11).text(pass.pass_number, 40, 465, { align: 'center' });
     const footerTop = 505;
     doc.rect(0, footerTop, doc.page.width, doc.page.height - footerTop).fill('#c91622');
@@ -177,13 +193,11 @@ export async function passPdf(pass) {
         lineBreak: false,
         link: 'https://retailjewellerindiaforum.com/',
       });
-    doc
-      .fontSize(10)
-      .text(pass.event_date || '', 40, footerTop + 38, {
-        width: doc.page.width - 80,
-        align: 'center',
-        lineBreak: false,
-      });
+    doc.fontSize(10).text(pass.event_date || '', 40, footerTop + 38, {
+      width: doc.page.width - 80,
+      align: 'center',
+      lineBreak: false,
+    });
     doc.text(pass.event_location || '', 40, footerTop + 56, {
       width: doc.page.width - 80,
       align: 'center',
