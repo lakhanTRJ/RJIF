@@ -1,3 +1,4 @@
+import OperationsRegistrationImport from './OperationsRegistrationImport.jsx';
 import OperationsAddDelegate from './OperationsAddDelegate.jsx';
 import OperationsParticipantActivity from '../OperationsParticipantActivity.jsx';
 import OperationsSettings from './OperationsSettings.jsx';
@@ -34,12 +35,10 @@ export default function EventOperations() {
     [notice, setNotice] = useState(''),
     [selected, setSelected] = useState(null),
     [notes, setNotes] = useState([]),
-    [preview, setPreview] = useState(null),
-    [orders, setOrders] = useState(''),
+    [importOpen, setImportOpen] = useState(false),
     [tab, setTab] = useState('overview');
   const editionDialog = useRef(null),
-    profileDialog = useRef(null),
-    importDialog = useRef(null);
+    profileDialog = useRef(null);
   async function loadEditions() {
     await api('/ops/session');
     const rows = await api('/ops/admin/editions');
@@ -108,11 +107,6 @@ export default function EventOperations() {
     }
   }
   const current = editions.find((row) => String(row.id) === edition);
-  const sourceIds = () =>
-    orders
-      .split(/[,\s]+/)
-      .filter(Boolean)
-      .map(Number);
   return (
     <div className="ops-admin ops-console">
       {error && (
@@ -130,7 +124,7 @@ export default function EventOperations() {
               setEdition(e.target.value);
               setPage(1);
               setSearch('');
-              setPreview(null);
+              setImportOpen(false);
             }}
           >
             <option value="">Select edition</option>
@@ -239,9 +233,7 @@ export default function EventOperations() {
                 <button
                   className="button small secondary"
                   onClick={() => {
-                    setPreview(null);
-                    setOrders('');
-                    importDialog.current.showModal();
+                    setImportOpen(true);
                   }}
                 >
                   Import registrations
@@ -356,102 +348,18 @@ export default function EventOperations() {
           {error && <p role="alert">{error}</p>}
         </form>
       </dialog>
-      <dialog ref={importDialog} className="awards-editor-dialog" aria-label="Import delegate registrations">
-        <h2>Import existing registrations</h2>
-        <p>
-          Select the exact source order IDs from Registrations. A preview is required; existing participant
-          profiles are kept when an import is repeated.
-        </p>
-        <label>
-          Source order IDs
-          <textarea
-            value={orders}
-            onChange={(e) => {
-              setOrders(e.target.value);
-              setPreview(null);
-            }}
-            placeholder="12, 13, 14"
-          />
-        </label>
-        <button
-          disabled={busy}
-          className="button small"
-          onClick={async () => {
-            setBusy(true);
-            setError('');
-            try {
-              setPreview(
-                await api(`/ops/admin/editions/${edition}/import/preview`, {
-                  method: 'POST',
-                  body: JSON.stringify({ source_order_ids: sourceIds() }),
-                }),
-              );
-            } catch (e) {
-              setError(e.message);
-            } finally {
-              setBusy(false);
-            }
+      {importOpen && (
+        <OperationsRegistrationImport
+          key={edition}
+          edition={edition}
+          editionName={current?.name}
+          onClose={() => setImportOpen(false)}
+          onImported={async (result) => {
+            setNotice(`${result.imported} imported; ${result.existing} existing profiles retained.`);
+            await load();
           }}
-        >
-          Preview
-        </button>
-        {preview && (
-          <>
-            <p>
-              {preview.total} participant(s) selected for {current?.name}.
-            </p>
-            <div className="table-wrap ops-table">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Name</th>
-                    <th>Company</th>
-                    <th>Payment</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {preview.items.slice(0, 20).map((row) => (
-                    <tr key={row.attendee_id}>
-                      <td>
-                        #{row.id} — {row.full_name}
-                      </td>
-                      <td>{row.company}</td>
-                      <td>{row.payment_status}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <button
-              className="button small"
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true);
-                setError('');
-                try {
-                  const result = await api(`/ops/admin/editions/${edition}/import/confirm`, {
-                    method: 'POST',
-                    body: JSON.stringify({ source_order_ids: preview.source_order_ids }),
-                  });
-                  setNotice(`${result.imported} imported; ${result.existing} existing profiles retained.`);
-                  importDialog.current.close();
-                  await load();
-                } catch (e) {
-                  setError(e.message);
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              Confirm import
-            </button>
-          </>
-        )}
-        <button type="button" className="button small secondary" onClick={() => importDialog.current.close()}>
-          Close
-        </button>
-        {error && <p role="alert">{error}</p>}
-      </dialog>
+        />
+      )}
       <dialog
         ref={profileDialog}
         className="awards-editor-dialog"

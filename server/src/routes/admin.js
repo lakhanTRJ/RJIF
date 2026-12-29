@@ -1,3 +1,4 @@
+import { mountRegistrationNames } from '../registrationNames.js';
 import { mountProviderAccountAdmin } from '../providerLeads.js';
 import { optionalProductLimit, requirePositiveAwardFee } from '../productLimits.js';
 import { southForumVisible } from '../forumVisibility.js';
@@ -1981,3 +1982,5 @@ adminRouter.put('/articles/:id', requireAdmin, requireCsrf, async (req, res, nex
 });
 
 mountProviderAccountAdmin(adminRouter, requireAdministrator, requireCsrf);
+
+mountRegistrationNames(adminRouter, requireAdministrator, requireCsrf);

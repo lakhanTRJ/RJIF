@@ -54,3 +54,8 @@ Actual mobile camera/printed-code tests, SMTP/WhatsApp delivery, Ubuntu sharp lo
 ## First release helper
 
 Run scripts/deploy-event-operations.sh with the immutable release SHA and check mode, then deploy mode. It accepts only the recorded baseline or the isolated pass-spacing release. All Git inspection uses the rjif service account. It validates persistent storage, production configuration and native image processing; rehearses pending migrations in a temporary root-only database on the production MySQL runtime; backs up the final database, environment and media with RJIF paused; switches the release; and enables the global admin feature flag. It does not seed demonstration accounts or activate an event edition. Only rjif.service is stopped or restarted; no GemGold or Apache configuration is changed. Automatic application rollback is limited to failure before operational edition cutover and retains additive schema and backups.
+
+
+## Registration tools follow-up release
+
+Use scripts/deploy-registration-tools.sh with the exact immutable SHA and check/deploy modes to update the installed 1c60bcb event-management baseline. This update has no schema or dependency changes; the helper verifies that condition and requires all current migrations to be present. It retains the existing environment, feature flags, edition activation, assignments and operational data. It backs up the database while only RJIF is paused and supports application-only rollback to the baseline on startup failure. Do not use the first-release event-operations deployment helper for this update. Build pruning now uses --package-lock=false to avoid npm peer-metadata rewrites causing the tracked-file protection to reject the build.

@@ -303,3 +303,46 @@
     padding: 9px;
   }
 }
+
+.ops-import-dialog {
+  width: min(1160px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+}
+.ops-import-controls {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.ops-import-search {
+  flex: 1 1 300px;
+}
+.ops-import-search input {
+  width: 100%;
+}
+.ops-import-results {
+  max-height: 350px;
+  overflow: auto;
+}
+.ops-import-results table {
+  min-width: 800px;
+}
+.ops-import-results td {
+  white-space: normal;
+  vertical-align: top;
+  max-width: 300px;
+  overflow-wrap: anywhere;
+}
+.ops-import-results input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+}
+.ops-import-preview {
+  margin-top: 20px;
+  border-top: 1px solid #ddd;
+  padding-top: 16px;
+}
+.ops-import-hint {
+  font-size: 0.88rem;
+  color: #666;
+}

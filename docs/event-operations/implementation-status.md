@@ -39,3 +39,13 @@ Admin: Event Operations > Service providers > Share profile form. Copy the provi
 Registrations now has a debounced server-side search for order/contact, company, GST, attendee and pass details. It combines with payment/complimentary filters and can find an older matching record outside the default latest 200 rows. Matching responses remain capped at 200 rows, as before.
 
 Latest verification: 104 tests, 100 passed, zero failed, four pre-existing opt-in integrations skipped; lint/build passed. Browser checks confirmed link creation, form load and combined registration search filters with synthetic local data.
+
+
+## Admin registration picker
+
+Replaced manual source-order ID entry with an administrator-only searchable picker in Delegates > Import registrations. Supports payment, registration-type and import-progress filters, 25-row pagination, selection across pages, select-all-matching up to 500 registrations, attendee preview and confirmation. Uses existing preview/confirm import and preserves existing participant profiles and QR hashes. Issued pass prefixes scope the source records to the selected forum/year; legacy orders without issued passes cannot be safely assigned to a year and are not listed. No database migration is required. Automated verification covers role restrictions, archive/year/forum exclusions, orphaned pass handling, multiple attendees, repeated import, newly issued pass linking, literal search, paging and the batch limit. Browser preview verification was blocked by automatic approval review's usage limit and has not been claimed as completed.
+
+
+## Registration attendee name corrections
+
+Added Edit delegate names inside the existing Registration details popup. Administrators can correct individual attendees before or after event import. The transaction validates attendee ownership and original names to reject stale edits, updates linked event participant names, and records the correction reason and before/after names in audit history. Billing/contact names, payment records and QR credentials are retained. Existing downloaded PDFs need to be downloaded again to display a new name. No database migration is required. Integration coverage checks paid/offline registrations, CSRF and RM restrictions, cross-order tampering, blank/control-character names, stale edits, updated public pass links and unchanged commerce/QR records.

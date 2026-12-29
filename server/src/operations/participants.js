@@ -1,3 +1,4 @@
+import { registrationImportCandidates } from './importCandidates.js';
 import { normalisePhotograph } from './photos.js';
 import { linkLegacyPasses } from './passes.js';
 import crypto from 'node:crypto';
@@ -172,6 +173,13 @@ function noteInput(input) {
   return { body, status, due };
 }
 export function mountParticipants(router) {
+  router.get(
+    '/admin/editions/:eventId/import/candidates',
+    wrap(async (req, res) => {
+      requireOperationRole(req.operationsActor, ['administrator']);
+      res.json(await registrationImportCandidates(Number(req.params.eventId), req.query));
+    }),
+  );
   router.use(
     '/rm',
     wrap(async (req, res, next) => {

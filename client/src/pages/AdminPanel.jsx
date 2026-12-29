@@ -1,3 +1,4 @@
+import RegistrationDelegateNames from '../components/admin/RegistrationDelegateNames.jsx';
 const EventOperations = lazy(() => import('../components/admin/EventOperations.jsx'));
 import { numberInputValue } from '../inputValues.js';
 import ForumVisibilitySettings from '../components/admin/ForumVisibilitySettings.jsx';
@@ -313,6 +314,7 @@ export default function AdminPanel() {
     [media, setMedia] = useState([]),
     [submissions, setSubmissions] = useState([]);
   const [registrations, setRegistrations] = useState([]);
+  const [registrationNameRevision, setRegistrationNameRevision] = useState(0);
   const [speakerYearFilter, setSpeakerYearFilter] = useState('');
   const [eventOperationsEnabled, setEventOperationsEnabled] = useState(false);
   useEffect(() => setSpeakerYearFilter(''), [forum]);
@@ -425,7 +427,13 @@ export default function AdminPanel() {
       <section className="admin-content">
         <div className="admin-heading">
           <div>
-            <p className="eyebrow">{section === 'check-in' ? 'Gate operations' : section === 'event-operations' ? 'Event management' : 'Website management'}</p>
+            <p className="eyebrow">
+              {section === 'check-in'
+                ? 'Gate operations'
+                : section === 'event-operations'
+                  ? 'Event management'
+                  : 'Website management'}
+            </p>
             <h1>{currentRoute?.[1]}</h1>
             <p>{currentRoute?.[2]}</p>
           </div>
@@ -530,7 +538,17 @@ export default function AdminPanel() {
                               ))}
                             </dl>
 
-                            <RegistrationPasses orderId={row.id} notify={notify} />
+                            {role === 'administrator' && (
+                              <RegistrationDelegateNames
+                                orderId={row.id}
+                                onSaved={() => setRegistrationNameRevision((n) => n + 1)}
+                              />
+                            )}
+                            <RegistrationPasses
+                              key={`${row.id}-${registrationNameRevision}`}
+                              orderId={row.id}
+                              notify={notify}
+                            />
                             {row.complimentary_approval === 'pending' && role === 'administrator' && (
                               <div>
                                 <p>
