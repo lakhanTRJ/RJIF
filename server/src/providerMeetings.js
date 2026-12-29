@@ -1,3 +1,4 @@
+import { config } from './config.js';
 const fail = (message, status = 409) => {
   throw Object.assign(new Error(message), { status });
 };
@@ -19,6 +20,21 @@ export async function meetingChange(db, user, { requestId, passId, contact, meet
     fail('Reload the page and try again.', 422);
   await db.beginTransaction();
   try {
+    if (config.eventOperationsEnabled) {
+      const [activated] = await db.execute(
+        "SELECT DATE_FORMAT(e.starts_at,'%Y-%m-%dT%H:%i:%sZ') AS starts_at,e.timezone FROM ops_operator_memberships om JOIN ops_event_editions e ON e.id=om.event_id JOIN ops_booth_allocations b ON b.id=om.allocation_id WHERE om.account_id=? AND b.booth_code=? AND e.forum='india' AND e.ops_enabled=1",
+        [user.id, user.booth_code],
+      );
+      if (
+        activated.some(
+          (e) =>
+            new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: e.timezone }).format(
+              new Date(e.starts_at),
+            ) === String(user.event_year),
+        )
+      )
+        fail('Use the Event operations portal for meetings in the activated edition.', 409);
+    }
     // Serialize scan transitions across devices to avoid duplicate meetings and repeated requests.
     const [[booth]] = await db.execute(
       'SELECT event_year,allocation_name FROM service_booths WHERE code=? FOR UPDATE',

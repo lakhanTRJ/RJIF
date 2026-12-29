@@ -23,6 +23,7 @@ function parseSigningKeys(value) {
 
 export const config = {
   env: process.env.NODE_ENV || 'development',
+  eventOperationsEnabled: process.env.EVENT_OPERATIONS_ENABLED === 'true',
   port: Number(process.env.PORT || 3000),
   host: process.env.HOST || '127.0.0.1',
   publicOrigin: process.env.PUBLIC_ORIGIN || 'http://localhost:3000',

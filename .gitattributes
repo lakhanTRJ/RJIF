@@ -1,0 +1,3 @@
+
+# Deployment helpers are executed on Ubuntu.
+scripts/*.sh text eol=lf

@@ -1,0 +1,41 @@
+# Implementation status
+
+All changes are local on codex/event-operations-bsm. Production, AWS and GemGold have not been changed.
+
+| Phase | Status |
+| --- | --- |
+| 1 Audit | Completed for the recorded source baselines; see 01-codebase-audit.md and audit-inventory.json |
+| 2 Architecture | Documented in 02-architecture-and-plan.md; additive schema, default-off flag, role/edition boundaries |
+| 3 Participant management | Source-keyed import, profile/camera uploads, private assets, provider onboarding, approvals and representative roster implemented |
+| 4 QR passes | Individual photo passes, legacy credential compatibility, approval issuance, reissue/revoke and old PDF-route validation implemented |
+| 5 Attendance | Gate IN/OUT/re-entry, booth auto-entry, correction ledger, grouped/live summaries and exports implemented |
+| 6 RM portal | Individual accounts, bulk assignment, assigned-only editing, notes/follow-ups, provider directory and activity implemented |
+| 7 Provider portal | Separate operators/representatives, private company files, profile revision review, representative edit popup, station selection and compact meeting views implemented |
+| 8 Walk-in BSM | Explicit preview/start/complete/cancel, shared capacity, transactional cross-booth transitions, repeat visits, outcomes/ratings and feedback/history implemented |
+| 9 Admin integration | Directory, approvals, settings, notifications/retries, private file upload, actor-labelled paginated audits and reports implemented |
+| 10 Verification | Latest full run: 100 passed, zero failed, four pre-existing opt-in integrations skipped; final additional administrator-upload and legacy-pass assertions passed. See 03-local-verification.md |
+| 11 Release preparation | Backup/migration/activation/rollback runbook prepared in 04-deployment-and-rollback.md; production acceptance and approval outstanding |
+
+## Verification boundaries
+
+Migrations 001-051 were applied to isolated local databases only, including a fresh-schema and no-op replay rehearsal. Lint, production build and full/production npm audits passed. Both audits reported zero vulnerabilities; ExcelJS test readers were replaced while retaining workbook assertions.
+
+HTTP/MySQL checks cover source payment revalidation, unchanged legacy pass hashes, assignment denial, private file access, representative reapproval, account activation, capacity across devices, simultaneous scans, destination-full rollback, repeat meetings, pass PDFs, audit corrections, cutover and subsequent paid-registration linking. Browser checks used synthetic data only.
+
+Real mobile camera/printed code tests, final provider mobile layout verification, nominated-recipient message delivery, Ubuntu/native dependency verification, production-version database rehearsal and peak-load measurement remain outstanding. No production-readiness claim is made from local tests alone.
+
+## Operational boundaries
+
+- Delegates have secure pass links without accounts; staff/RMs have accounts without passes.
+- New editions start in draft and need explicit readiness/activation. Legacy timestamp import requires verified UTC provenance; current presence is never invented from a historical first entry.
+- Edition-row locking serialises attendance and cross-booth changes for correctness. Capacity is configurable; load-test expected peak traffic.
+- Notification transport tests were simulated; no live messages sent. WhatsApp acceptance is separate from actual handset delivery.
+- Do not deploy or apply production migrations without the user's explicit approval.
+
+## Provider profile links and registration search
+
+Admin: Event Operations > Service providers > Share profile form. Copy the provider-specific link or revoke it. Links last 14 days, are stored as hashes, accept one submission and do not grant portal/operator access. Form company/booth are fixed; submitted details go to pending review while the last approved directory revision remains available. No email is sent automatically. This feature adds migration 051, applied only to disposable local databases so far.
+
+Registrations now has a debounced server-side search for order/contact, company, GST, attendee and pass details. It combines with payment/complimentary filters and can find an older matching record outside the default latest 200 rows. Matching responses remain capped at 200 rows, as before.
+
+Latest verification: 104 tests, 100 passed, zero failed, four pre-existing opt-in integrations skipped; lint/build passed. Browser checks confirmed link creation, form load and combined registration search filters with synthetic local data.

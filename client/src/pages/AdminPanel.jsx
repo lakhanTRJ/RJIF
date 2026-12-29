@@ -1,3 +1,4 @@
+const EventOperations = lazy(() => import('../components/admin/EventOperations.jsx'));
 import { numberInputValue } from '../inputValues.js';
 import ForumVisibilitySettings from '../components/admin/ForumVisibilitySettings.jsx';
 import { lazy, Suspense, useEffect, useState } from 'react';
@@ -31,6 +32,7 @@ import '../admin.css';
 import '../admin-updates.css';
 import '../admin-checkin.css';
 import '../admin-interface.css';
+import '../admin-refresh.css';
 
 function Input({ label, value, onChange, type = 'text', name, required = false }) {
   const props = {
@@ -312,6 +314,7 @@ export default function AdminPanel() {
     [submissions, setSubmissions] = useState([]);
   const [registrations, setRegistrations] = useState([]);
   const [speakerYearFilter, setSpeakerYearFilter] = useState('');
+  const [eventOperationsEnabled, setEventOperationsEnabled] = useState(false);
   useEffect(() => setSpeakerYearFilter(''), [forum]);
   const [eventStaff, setEventStaff] = useState([]);
   const [highlights, setHighlights] = useState([]),
@@ -356,6 +359,7 @@ export default function AdminPanel() {
     api('/admin/session')
       .then((s) => {
         setRole(s.role);
+        setEventOperationsEnabled(Boolean(s.features?.eventOperations));
         if (s.role === 'event_staff' && section !== 'check-in') navigate('/admin/check-in');
         if (s.role === 'article_publisher' && !['articles', 'media'].includes(section))
           navigate('/admin/articles');
@@ -412,11 +416,16 @@ export default function AdminPanel() {
   const currentRoute = adminRoutes.find((row) => row[0] === section);
   return (
     <main className="admin-shell">
-      <AdminNavigation role={role} section={section} onLogout={logout} />
+      <AdminNavigation
+        role={role}
+        section={section}
+        onLogout={logout}
+        eventOperationsEnabled={eventOperationsEnabled}
+      />
       <section className="admin-content">
         <div className="admin-heading">
           <div>
-            <p className="eyebrow">{section === 'check-in' ? 'Gate operations' : 'Website management'}</p>
+            <p className="eyebrow">{section === 'check-in' ? 'Gate operations' : section === 'event-operations' ? 'Event management' : 'Website management'}</p>
             <h1>{currentRoute?.[1]}</h1>
             <p>{currentRoute?.[2]}</p>
           </div>
@@ -432,6 +441,7 @@ export default function AdminPanel() {
         )}
 
         <Suspense key={section} fallback={<p role="status">Loading section…</p>}>
+          {section === 'event-operations' && role === 'administrator' && <EventOperations />}
           {section === 'check-in' && <AdminCheckIn />}
           {section === 'team-accounts' && role === 'administrator' && <TeamAccounts />}
           {section === 'magazine-subscribers' && role === 'administrator' && <MagazineSubscribers />}

@@ -54,7 +54,9 @@ export function startEmailWorker() {
         /* Drain all currently ready jobs. */
       }
     } catch (error) {
-      console.error('Email worker failure', error);
+      console.error(
+        JSON.stringify({ level: 'error', type: 'email_worker', code: error.code || 'queue_unavailable' }),
+      );
     }
   };
   run();

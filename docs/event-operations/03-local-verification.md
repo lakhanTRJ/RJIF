@@ -1,0 +1,34 @@
+# Local verification record
+
+This work is isolated on codex/event-operations-bsm. No production migrations, deployments, messages or GemGold edits were performed.
+
+## Completed checks
+
+- Client and server ESLint passed.
+- Vite production build passed, with operations screens and the QR scanner loaded as separate chunks.
+- Full and production-only npm audit reported zero vulnerabilities.
+- Latest completed regression: 104 tests, 100 passed, zero failed, four skipped. The skipped tests are pre-existing opt-in service-provider, provider-leads, forum-visibility and complimentary-approval integrations with separate database guards.
+- Operations integration tests use only NODE_ENV=test, 127.0.0.1:3313 and rjif_operations_test. Test files run sequentially because edition activation intentionally forbids multiple active forum/year owners.
+- Migrations 001-051 applied to a fresh disposable rjif_operations_fresh_test database on port 3313. Repeating migration execution applied nothing.
+
+## Workflow evidence
+
+HTTP/MySQL tests cover assigned-only RM access, account activation, provider isolation, explicit registration imports, preserved legacy QR hashes, payment revalidation, private photos and files, representative approval, PDF passes, revoked passes, IN/OUT and re-entry, simultaneous scans, shared meeting capacity, cross-booth transitions and rollback, repeat visits, feedback, exports, notification transport failures and cutover provenance.
+
+Browser rehearsal used synthetic localhost data: admin directory/profile controls, actor-labelled audits, gate preview/check-in, provider scan/start/complete/feedback, representative edit popup, RM assignment/activity/provider directory, digital pass/photo and individual retailer feedback submission.
+
+An earlier gate/RM 390px rehearsal showed no horizontal overflow. The final provider viewport override did not take effect, so its desktop screenshot is not evidence of final mobile verification.
+
+## Remaining acceptance
+
+- Actual Android/iPhone camera scanning of printed wristbands or badges in event lighting.
+- Nominated-recipient SMTP and approved DoubleTick delivery tests; local notification transports were simulated and no real messages sent.
+- Ubuntu sharp loading, production MySQL-version rehearsal on a restored snapshot, persistent private-file permissions and Apache CSP.
+- Expected peak on-site load. Edition-row locking ensures transactional consistency but is a throughput boundary that needs measurement.
+- Event-owner review of real imports, timestamp provenance, permissions, capacities and event-day settings.
+
+The final regression rerun, including administrator private uploads and legacy pass PDF/revocation checks, completed with 100 passed, zero failed and four pre-existing opt-in integrations skipped. No production-readiness claim is made before the real-environment acceptance checks.
+
+Provider-link tests cover company/edition scoping, preserved allocation/capacity, retained published revision, pending admin approval, reuse/expiry/revocation and idempotent single submission. Search tests insert an older order behind 200 recent fixtures and find it through order, literal wildcard company text, attendee and pass queries; paid/complimentary filters and archive exclusion remain enforced. Fixtures are removed after the tests.
+
+Final release verification repeated after the provider profile-link fixes: lint, isolated integration/unit suite, production build and full npm audit passed. The suite contains 104 tests: 100 passed, 4 explicitly skipped legacy opt-in integrations. Linux deployment helpers pass bash syntax checks. Ubuntu native processing and production-version migrations are checked again by the deployment helpers before activation.

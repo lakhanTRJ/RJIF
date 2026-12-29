@@ -1,0 +1,2640 @@
+{
+  "india_forum": {
+    "commit": "2dacab2d8b5ae1d493de19b51cb3947547f9bd16",
+    "source_files": [
+      {
+        "path": "server/src/app.js",
+        "lines": 271
+      },
+      {
+        "path": "server/src/articleContent.js",
+        "lines": 43
+      },
+      {
+        "path": "server/src/awardInvitations.js",
+        "lines": 241
+      },
+      {
+        "path": "server/src/awardWaiverRegistration.js",
+        "lines": 70
+      },
+      {
+        "path": "server/src/complimentaryApprovals.js",
+        "lines": 77
+      },
+      {
+        "path": "server/src/complimentaryLinks.js",
+        "lines": 38
+      },
+      {
+        "path": "server/src/config.js",
+        "lines": 115
+      },
+      {
+        "path": "server/src/db.js",
+        "lines": 8
+      },
+      {
+        "path": "server/src/emailWorker.js",
+        "lines": 67
+      },
+      {
+        "path": "server/src/forumVisibility.js",
+        "lines": 6
+      },
+      {
+        "path": "server/src/index.js",
+        "lines": 34
+      },
+      {
+        "path": "server/src/manualAwards.js",
+        "lines": 109
+      },
+      {
+        "path": "server/src/manualRegistration.js",
+        "lines": 108
+      },
+      {
+        "path": "server/src/mediaValidation.js",
+        "lines": 23
+      },
+      {
+        "path": "server/src/passService.js",
+        "lines": 267
+      },
+      {
+        "path": "server/src/productLimits.js",
+        "lines": 21
+      },
+      {
+        "path": "server/src/providerLeadRules.js",
+        "lines": 17
+      },
+      {
+        "path": "server/src/providerLeads.js",
+        "lines": 500
+      },
+      {
+        "path": "server/src/providerMeetings.js",
+        "lines": 128
+      },
+      {
+        "path": "server/src/razorpayAccounts.js",
+        "lines": 28
+      },
+      {
+        "path": "server/src/registrationExports.js",
+        "lines": 172
+      },
+      {
+        "path": "server/src/routes/admin.js",
+        "lines": 1952
+      },
+      {
+        "path": "server/src/routes/public.js",
+        "lines": 1285
+      },
+      {
+        "path": "server/src/security.js",
+        "lines": 66
+      },
+      {
+        "path": "server/src/seo.js",
+        "lines": 100
+      },
+      {
+        "path": "server/src/seoPages.js",
+        "lines": 56
+      },
+      {
+        "path": "server/src/serviceProviderRules.js",
+        "lines": 106
+      },
+      {
+        "path": "server/src/serviceProviders.js",
+        "lines": 468
+      },
+      {
+        "path": "server/src/sessionStore.js",
+        "lines": 45
+      },
+      {
+        "path": "server/src/speakerEditions.js",
+        "lines": 17
+      },
+      {
+        "path": "server/src/subscriberCompanies.js",
+        "lines": 87
+      },
+      {
+        "path": "server/src/subscriberImport.js",
+        "lines": 96
+      },
+      {
+        "path": "server/src/subscriberRules.js",
+        "lines": 111
+      },
+      {
+        "path": "server/src/subscriberVerification.js",
+        "lines": 232
+      },
+      {
+        "path": "server/src/unpaidDuplicates.js",
+        "lines": 217
+      },
+      {
+        "path": "client/src/api.js",
+        "lines": 20
+      },
+      {
+        "path": "client/src/App.jsx",
+        "lines": 41
+      },
+      {
+        "path": "client/src/articleEmbeds.js",
+        "lines": 29
+      },
+      {
+        "path": "client/src/awardPricing.js",
+        "lines": 20
+      },
+      {
+        "path": "client/src/awardsAssets.js",
+        "lines": 10
+      },
+      {
+        "path": "client/src/components/admin/AdminCheckIn.jsx",
+        "lines": 208
+      },
+      {
+        "path": "client/src/components/admin/AdminNavigation.jsx",
+        "lines": 53
+      },
+      {
+        "path": "client/src/components/admin/adminRoutes.js",
+        "lines": 44
+      },
+      {
+        "path": "client/src/components/admin/AwardRegistrations.jsx",
+        "lines": 66
+      },
+      {
+        "path": "client/src/components/admin/AwardsEditorPopup.jsx",
+        "lines": 106
+      },
+      {
+        "path": "client/src/components/admin/DeleteUnpaidDuplicate.jsx",
+        "lines": 77
+      },
+      {
+        "path": "client/src/components/admin/DetailsPopup.jsx",
+        "lines": 22
+      },
+      {
+        "path": "client/src/components/admin/DocumentUploadField.jsx",
+        "lines": 51
+      },
+      {
+        "path": "client/src/components/admin/ExcelDownload.jsx",
+        "lines": 41
+      },
+      {
+        "path": "client/src/components/admin/ForumVisibilitySettings.jsx",
+        "lines": 59
+      },
+      {
+        "path": "client/src/components/admin/ImageUploadField.jsx",
+        "lines": 75
+      },
+      {
+        "path": "client/src/components/admin/MagazineSubscribers.jsx",
+        "lines": 175
+      },
+      {
+        "path": "client/src/components/admin/ManualAwardForm.jsx",
+        "lines": 281
+      },
+      {
+        "path": "client/src/components/admin/ManualRegistrationForm.jsx",
+        "lines": 262
+      },
+      {
+        "path": "client/src/components/admin/PaymentStatusFilter.jsx",
+        "lines": 108
+      },
+      {
+        "path": "client/src/components/admin/ProviderAccounts.jsx",
+        "lines": 257
+      },
+      {
+        "path": "client/src/components/admin/ProviderMeetingOverview.jsx",
+        "lines": 311
+      },
+      {
+        "path": "client/src/components/admin/RegistrationPasses.jsx",
+        "lines": 103
+      },
+      {
+        "path": "client/src/components/admin/RichTextEditor.jsx",
+        "lines": 96
+      },
+      {
+        "path": "client/src/components/admin/ServiceProviders.jsx",
+        "lines": 368
+      },
+      {
+        "path": "client/src/components/admin/SpeakerManager.jsx",
+        "lines": 171
+      },
+      {
+        "path": "client/src/components/admin/SubscriberImport.jsx",
+        "lines": 133
+      },
+      {
+        "path": "client/src/components/admin/TeamAccounts.jsx",
+        "lines": 143
+      },
+      {
+        "path": "client/src/components/AwardInvitationAccess.jsx",
+        "lines": 95
+      },
+      {
+        "path": "client/src/components/AwardInvitationAdmin.jsx",
+        "lines": 151
+      },
+      {
+        "path": "client/src/components/Footer.jsx",
+        "lines": 33
+      },
+      {
+        "path": "client/src/components/ForumVisibility.jsx",
+        "lines": 20
+      },
+      {
+        "path": "client/src/components/GoogleAnalytics.jsx",
+        "lines": 11
+      },
+      {
+        "path": "client/src/components/Header.jsx",
+        "lines": 55
+      },
+      {
+        "path": "client/src/components/MetaPixel.jsx",
+        "lines": 13
+      },
+      {
+        "path": "client/src/components/ProviderMeetings.jsx",
+        "lines": 374
+      },
+      {
+        "path": "client/src/components/reference/ReferenceShared.jsx",
+        "lines": 688
+      },
+      {
+        "path": "client/src/components/ReferencePage.jsx",
+        "lines": 58
+      },
+      {
+        "path": "client/src/components/SectionRenderer.jsx",
+        "lines": 95
+      },
+      {
+        "path": "client/src/components/SpeakerGrid.jsx",
+        "lines": 75
+      },
+      {
+        "path": "client/src/components/SubscriberVerification.jsx",
+        "lines": 234
+      },
+      {
+        "path": "client/src/data/referenceRoutes.js",
+        "lines": 20
+      },
+      {
+        "path": "client/src/forumVisibility.js",
+        "lines": 13
+      },
+      {
+        "path": "client/src/googleAnalytics.js",
+        "lines": 68
+      },
+      {
+        "path": "client/src/inputValues.js",
+        "lines": 3
+      },
+      {
+        "path": "client/src/main.jsx",
+        "lines": 13
+      },
+      {
+        "path": "client/src/metaPixel.js",
+        "lines": 46
+      },
+      {
+        "path": "client/src/pages/AdminLogin.jsx",
+        "lines": 48
+      },
+      {
+        "path": "client/src/pages/AdminPanel.jsx",
+        "lines": 2307
+      },
+      {
+        "path": "client/src/pages/BlogPage.jsx",
+        "lines": 152
+      },
+      {
+        "path": "client/src/pages/ProviderPortal.jsx",
+        "lines": 483
+      },
+      {
+        "path": "client/src/pages/PublicPage.jsx",
+        "lines": 60
+      },
+      {
+        "path": "client/src/pages/reference/AccountPage.jsx",
+        "lines": 90
+      },
+      {
+        "path": "client/src/pages/reference/BusinessExcellencePage.jsx",
+        "lines": 372
+      },
+      {
+        "path": "client/src/pages/reference/CheckoutPage.jsx",
+        "lines": 478
+      },
+      {
+        "path": "client/src/pages/reference/DelegatePassPage.jsx",
+        "lines": 64
+      },
+      {
+        "path": "client/src/pages/reference/ExhibitionPage.jsx",
+        "lines": 135
+      },
+      {
+        "path": "client/src/pages/reference/FelicitationPage.jsx",
+        "lines": 83
+      },
+      {
+        "path": "client/src/pages/reference/HighlightsPage.jsx",
+        "lines": 254
+      },
+      {
+        "path": "client/src/pages/reference/HomePage.jsx",
+        "lines": 238
+      },
+      {
+        "path": "client/src/pages/reference/PartnerPage.jsx",
+        "lines": 136
+      },
+      {
+        "path": "client/src/pages/reference/PolicyPage.jsx",
+        "lines": 132
+      },
+      {
+        "path": "client/src/pages/reference/RegistrationPage.jsx",
+        "lines": 183
+      },
+      {
+        "path": "client/src/pages/reference/SpeakersPage.jsx",
+        "lines": 38
+      },
+      {
+        "path": "client/src/speakerText.js",
+        "lines": 13
+      },
+      {
+        "path": "database/migrations/001_initial.sql",
+        "lines": 105
+      },
+      {
+        "path": "database/migrations/002_commerce_and_articles.sql",
+        "lines": 128
+      },
+      {
+        "path": "database/migrations/003_forum_content.sql",
+        "lines": 72
+      },
+      {
+        "path": "database/migrations/004_post_agenda_banner.sql",
+        "lines": 12
+      },
+      {
+        "path": "database/migrations/005_awards_content.sql",
+        "lines": 28
+      },
+      {
+        "path": "database/migrations/006_highlights_and_testimonials.sql",
+        "lines": 46
+      },
+      {
+        "path": "database/migrations/007_event_overview_settings.sql",
+        "lines": 7
+      },
+      {
+        "path": "database/migrations/008_home_promo_banner.sql",
+        "lines": 9
+      },
+      {
+        "path": "database/migrations/009_delegate_checkin.sql",
+        "lines": 19
+      },
+      {
+        "path": "database/migrations/010_production_hardening.sql",
+        "lines": 81
+      },
+      {
+        "path": "database/migrations/011_account_access.sql",
+        "lines": 9
+      },
+      {
+        "path": "database/migrations/012_article_categories.sql",
+        "lines": 3
+      },
+      {
+        "path": "database/migrations/013_felicitation_settings.sql",
+        "lines": 12
+      },
+      {
+        "path": "database/migrations/014_previous_edition_galleries.sql",
+        "lines": 12
+      },
+      {
+        "path": "database/migrations/015_manual_payments.sql",
+        "lines": 6
+      },
+      {
+        "path": "database/migrations/016_article_publishers.sql",
+        "lines": 3
+      },
+      {
+        "path": "database/migrations/017_offline_awards.sql",
+        "lines": 4
+      },
+      {
+        "path": "database/migrations/018_magazine_subscribers.sql",
+        "lines": 35
+      },
+      {
+        "path": "database/migrations/019_subscriber_company_benefits.sql",
+        "lines": 37
+      },
+      {
+        "path": "database/migrations/020_unpaid_duplicate_archives.sql",
+        "lines": 8
+      },
+      {
+        "path": "database/migrations/021_razorpay_account_binding.sql",
+        "lines": 3
+      },
+      {
+        "path": "database/migrations/022_awards_2027_assets.sql",
+        "lines": 8
+      },
+      {
+        "path": "database/migrations/024_award_invitations.sql",
+        "lines": 14
+      },
+      {
+        "path": "database/migrations/025_speaker_event_year.sql",
+        "lines": 4
+      },
+      {
+        "path": "database/migrations/026_service_providers.sql",
+        "lines": 92
+      },
+      {
+        "path": "database/migrations/027_service_submission_optional_fields.sql",
+        "lines": 1
+      },
+      {
+        "path": "database/migrations/028_service_booth_details.sql",
+        "lines": 1
+      },
+      {
+        "path": "database/migrations/029_service_booth_fields.sql",
+        "lines": 22
+      },
+      {
+        "path": "database/migrations/030_complimentary_approvals.sql",
+        "lines": 7
+      },
+      {
+        "path": "database/migrations/031_complimentary_company_limits.sql",
+        "lines": 1
+      },
+      {
+        "path": "database/migrations/032_forum_visibility.sql",
+        "lines": 6
+      },
+      {
+        "path": "database/migrations/033_named_booths_booked.sql",
+        "lines": 1
+      },
+      {
+        "path": "database/migrations/034_provider_leads.sql",
+        "lines": 33
+      },
+      {
+        "path": "database/migrations/035_award_invitation_waivers.sql",
+        "lines": 4
+      },
+      {
+        "path": "database/migrations/036_provider_meetings.sql",
+        "lines": 26
+      },
+      {
+        "path": "database/migrations/037_provider_feedback_ratings.sql",
+        "lines": 1
+      }
+    ],
+    "routes": [
+      {
+        "file": "server/src/app.js",
+        "line": 112,
+        "router": "app",
+        "method": "GET",
+        "path": "/api/health"
+      },
+      {
+        "file": "server/src/app.js",
+        "line": 113,
+        "router": "app",
+        "method": "GET",
+        "path": "/api/ready"
+      },
+      {
+        "file": "server/src/app.js",
+        "line": 156,
+        "router": "app",
+        "method": "GET",
+        "path": "*path"
+      },
+      {
+        "file": "server/src/app.js",
+        "line": 161,
+        "router": "app",
+        "method": "GET",
+        "path": "/robots.txt"
+      },
+      {
+        "file": "server/src/app.js",
+        "line": 170,
+        "router": "app",
+        "method": "GET",
+        "path": "/sitemap.xml"
+      },
+      {
+        "file": "server/src/app.js",
+        "line": 198,
+        "router": "app",
+        "method": "GET",
+        "path": "*path"
+      },
+      {
+        "file": "server/src/awardInvitations.js",
+        "line": 31,
+        "router": "router",
+        "method": "GET",
+        "path": "/awards/invitations"
+      },
+      {
+        "file": "server/src/awardInvitations.js",
+        "line": 41,
+        "router": "router",
+        "method": "POST",
+        "path": "/awards/invitations"
+      },
+      {
+        "file": "server/src/awardInvitations.js",
+        "line": 66,
+        "router": "router",
+        "method": "POST",
+        "path": "/awards/invitations/:id/revoke"
+      },
+      {
+        "file": "server/src/awardInvitations.js",
+        "line": 87,
+        "router": "router",
+        "method": "POST",
+        "path": "/awards/invitations/code"
+      },
+      {
+        "file": "server/src/awardInvitations.js",
+        "line": 134,
+        "router": "router",
+        "method": "POST",
+        "path": "/awards/invitations/verify"
+      },
+      {
+        "file": "server/src/awardInvitations.js",
+        "line": 175,
+        "router": "router",
+        "method": "GET",
+        "path": "/awards/invitations/session"
+      },
+      {
+        "file": "server/src/providerLeads.js",
+        "line": 30,
+        "router": "providerRouter",
+        "method": "POST",
+        "path": "/login"
+      },
+      {
+        "file": "server/src/providerLeads.js",
+        "line": 62,
+        "router": "providerRouter",
+        "method": "GET",
+        "path": "/session"
+      },
+      {
+        "file": "server/src/providerLeads.js",
+        "line": 63,
+        "router": "providerRouter",
+        "method": "POST",
+        "path": "/logout"
+      },
+      {
+        "file": "server/src/providerLeads.js",
+        "line": 66,
+        "router": "providerRouter",
+        "method": "POST",
+        "path": "/password"
+      },
+      {
+        "file": "server/src/providerLeads.js",
+        "line": 100,
+        "router": "providerRouter",
+        "method": "GET",
+        "path": "/leads"
+      },
+      {
+        "file": "server/src/providerLeads.js",
+        "line": 104,
+        "router": "providerRouter",
+        "method": "POST",
+        "path": "/scan"
+      },
+      {
+        "file": "server/src/providerLeads.js",
+        "line": 146,
+        "router": "providerRouter",
+        "method": "GET",
+        "path": "/meetings"
+      },
+      {
+        "file": "server/src/providerLeads.js",
+        "line": 150,
+        "router": "providerRouter",
+        "method": "POST",
+        "path": "/meetings/:id/end"
+      },
+      {
+        "file": "server/src/providerLeads.js",
+        "line": 164,
+        "router": "providerRouter",
+        "method": "PUT",
+        "path": "/meetings/:id/feedback"
+      },
+      {
+        "file": "server/src/providerLeads.js",
+        "line": 177,
+        "router": "providerRouter",
+        "method": "PUT",
+        "path": "/leads/:id"
+      },
+      {
+        "file": "server/src/providerLeads.js",
+        "line": 226,
+        "router": "providerRouter",
+        "method": "GET",
+        "path": "/leads.xlsx"
+      },
+      {
+        "file": "server/src/providerLeads.js",
+        "line": 277,
+        "router": "providerRouter",
+        "method": "GET",
+        "path": "/meetings.xlsx"
+      },
+      {
+        "file": "server/src/providerLeads.js",
+        "line": 282,
+        "router": "router",
+        "method": "GET",
+        "path": "/service-provider/accounts/:id/meetings.xlsx"
+      },
+      {
+        "file": "server/src/providerLeads.js",
+        "line": 295,
+        "router": "router",
+        "method": "GET",
+        "path": "/service-provider/accounts/:id/meetings"
+      },
+      {
+        "file": "server/src/providerLeads.js",
+        "line": 308,
+        "router": "router",
+        "method": "GET",
+        "path": "/service-provider/accounts/:id/leads"
+      },
+      {
+        "file": "server/src/providerLeads.js",
+        "line": 320,
+        "router": "router",
+        "method": "GET",
+        "path": "/service-provider/accounts/:id/leads.xlsx"
+      },
+      {
+        "file": "server/src/providerLeads.js",
+        "line": 332,
+        "router": "router",
+        "method": "PUT",
+        "path": "/service-provider/accounts/:id/details"
+      },
+      {
+        "file": "server/src/providerLeads.js",
+        "line": 406,
+        "router": "router",
+        "method": "GET",
+        "path": "/service-provider/accounts"
+      },
+      {
+        "file": "server/src/providerLeads.js",
+        "line": 417,
+        "router": "router",
+        "method": "POST",
+        "path": "/service-provider/accounts"
+      },
+      {
+        "file": "server/src/providerLeads.js",
+        "line": 465,
+        "router": "router",
+        "method": "PUT",
+        "path": "/service-provider/accounts/:id"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 96,
+        "router": "adminRouter",
+        "method": "POST",
+        "path": "/login"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 129,
+        "router": "adminRouter",
+        "method": "POST",
+        "path": "/logout"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 132,
+        "router": "adminRouter",
+        "method": "GET",
+        "path": "/session"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 135,
+        "router": "adminRouter",
+        "method": "GET",
+        "path": "/pages"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 146,
+        "router": "adminRouter",
+        "method": "GET",
+        "path": "/pages/:id/sections"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 158,
+        "router": "adminRouter",
+        "method": "PUT",
+        "path": "/pages/:id/sections/order"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 179,
+        "router": "adminRouter",
+        "method": "PUT",
+        "path": "/pages/:id"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 199,
+        "router": "adminRouter",
+        "method": "GET",
+        "path": "/submissions"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 210,
+        "router": "adminRouter",
+        "method": "GET",
+        "path": "/submissions.csv"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 233,
+        "router": "adminRouter",
+        "method": "GET",
+        "path": "/media"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 244,
+        "router": "adminRouter",
+        "method": "POST",
+        "path": "/media"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 277,
+        "router": "adminRouter",
+        "method": "GET",
+        "path": "/products"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 289,
+        "router": "adminRouter",
+        "method": "POST",
+        "path": "/products"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 348,
+        "router": "adminRouter",
+        "method": "POST",
+        "path": "/products/:id/regenerate-link"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 373,
+        "router": "adminRouter",
+        "method": "GET",
+        "path": "/forum-visibility"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 381,
+        "router": "adminRouter",
+        "method": "PUT",
+        "path": "/forum-visibility"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 397,
+        "router": "adminRouter",
+        "method": "GET",
+        "path": "/awards"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 435,
+        "router": "adminRouter",
+        "method": "POST",
+        "path": "/awards/manual"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 615,
+        "router": "adminRouter",
+        "method": "PUT",
+        "path": "/awards"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 661,
+        "router": "adminRouter",
+        "method": "GET",
+        "path": "/felicitation"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 672,
+        "router": "adminRouter",
+        "method": "PUT",
+        "path": "/felicitation"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 686,
+        "router": "adminRouter",
+        "method": "PUT",
+        "path": "/products/:id"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 759,
+        "router": "adminRouter",
+        "method": "GET",
+        "path": "/forums/:forum"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 786,
+        "router": "adminRouter",
+        "method": "PUT",
+        "path": "/forums/:forum/settings"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 854,
+        "router": "adminRouter",
+        "method": "POST",
+        "path": "/forums/:forum/speakers"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 882,
+        "router": "adminRouter",
+        "method": "PUT",
+        "path": "/speakers/:id"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 909,
+        "router": "adminRouter",
+        "method": "POST",
+        "path": "/forums/:forum/agenda"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 928,
+        "router": "adminRouter",
+        "method": "PUT",
+        "path": "/agenda/:id"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 948,
+        "router": "adminRouter",
+        "method": "POST",
+        "path": "/forums/:forum/gallery"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 971,
+        "router": "adminRouter",
+        "method": "PUT",
+        "path": "/gallery/:id"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 991,
+        "router": "adminRouter",
+        "method": "GET",
+        "path": "/highlights"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1002,
+        "router": "adminRouter",
+        "method": "POST",
+        "path": "/highlights"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1028,
+        "router": "adminRouter",
+        "method": "PUT",
+        "path": "/highlights/:id"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1057,
+        "router": "adminRouter",
+        "method": "POST",
+        "path": "/registrations/manual"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1171,
+        "router": "adminRouter",
+        "method": "GET",
+        "path": "/exports/:kind.xlsx"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1205,
+        "router": "adminRouter",
+        "method": "GET",
+        "path": "/registrations"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1276,
+        "router": "adminRouter",
+        "method": "GET",
+        "path": "/registrations/:id/passes"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1310,
+        "router": "adminRouter",
+        "method": "POST",
+        "path": "/registrations/:id/mark-paid"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1347,
+        "router": "adminRouter",
+        "method": "POST",
+        "path": "/registrations/:id/complimentary/:action"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1372,
+        "router": "adminRouter",
+        "method": "POST",
+        "path": "/registrations/:id/send-passes"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1391,
+        "router": "adminRouter",
+        "method": "POST",
+        "path": "/magazine-subscribers/import/preview"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1438,
+        "router": "adminRouter",
+        "method": "POST",
+        "path": "/magazine-subscribers/import/confirm"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1482,
+        "router": "adminRouter",
+        "method": "GET",
+        "path": "/magazine-subscribers"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1497,
+        "router": "adminRouter",
+        "method": "POST",
+        "path": "/magazine-subscribers"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1518,
+        "router": "adminRouter",
+        "method": "PUT",
+        "path": "/magazine-subscribers/:id"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1538,
+        "router": "adminRouter",
+        "method": "GET",
+        "path": "/team-accounts"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1549,
+        "router": "adminRouter",
+        "method": "POST",
+        "path": "/team-accounts"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1580,
+        "router": "adminRouter",
+        "method": "PUT",
+        "path": "/team-accounts/:id"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1614,
+        "router": "adminRouter",
+        "method": "GET",
+        "path": "/event-staff"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1625,
+        "router": "adminRouter",
+        "method": "POST",
+        "path": "/event-staff"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1645,
+        "router": "adminRouter",
+        "method": "PUT",
+        "path": "/event-staff/:id"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1658,
+        "router": "adminRouter",
+        "method": "GET",
+        "path": "/check-in/dashboard"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1676,
+        "router": "adminRouter",
+        "method": "GET",
+        "path": "/check-in/search"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1693,
+        "router": "adminRouter",
+        "method": "POST",
+        "path": "/check-in/scan"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1745,
+        "router": "adminRouter",
+        "method": "GET",
+        "path": "/check-in/export.csv"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1772,
+        "router": "adminRouter",
+        "method": "GET",
+        "path": "/testimonials"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1782,
+        "router": "adminRouter",
+        "method": "POST",
+        "path": "/testimonials"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1804,
+        "router": "adminRouter",
+        "method": "PUT",
+        "path": "/testimonials/:id"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1827,
+        "router": "adminRouter",
+        "method": "GET",
+        "path": "/articles"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1839,
+        "router": "adminRouter",
+        "method": "POST",
+        "path": "/articles"
+      },
+      {
+        "file": "server/src/routes/admin.js",
+        "line": 1877,
+        "router": "adminRouter",
+        "method": "PUT",
+        "path": "/articles/:id"
+      },
+      {
+        "file": "server/src/routes/public.js",
+        "line": 94,
+        "router": "publicRouter",
+        "method": "GET",
+        "path": "/forum-visibility"
+      },
+      {
+        "file": "server/src/routes/public.js",
+        "line": 103,
+        "router": "publicRouter",
+        "method": "GET",
+        "path": "/page"
+      },
+      {
+        "file": "server/src/routes/public.js",
+        "line": 115,
+        "router": "publicRouter",
+        "method": "GET",
+        "path": "/products"
+      },
+      {
+        "file": "server/src/routes/public.js",
+        "line": 304,
+        "router": "publicRouter",
+        "method": "POST",
+        "path": "/checkout"
+      },
+      {
+        "file": "server/src/routes/public.js",
+        "line": 576,
+        "router": "publicRouter",
+        "method": "POST",
+        "path": "/payments/razorpay/verify"
+      },
+      {
+        "file": "server/src/routes/public.js",
+        "line": 601,
+        "router": "publicRouter",
+        "method": "POST",
+        "path": "/payments/razorpay/webhook"
+      },
+      {
+        "file": "server/src/routes/public.js",
+        "line": 645,
+        "router": "publicRouter",
+        "method": "GET",
+        "path": "/orders/:token"
+      },
+      {
+        "file": "server/src/routes/public.js",
+        "line": 683,
+        "router": "publicRouter",
+        "method": "POST",
+        "path": "/orders/:token/payment"
+      },
+      {
+        "file": "server/src/routes/public.js",
+        "line": 723,
+        "router": "publicRouter",
+        "method": "POST",
+        "path": "/orders/:token/attendees"
+      },
+      {
+        "file": "server/src/routes/public.js",
+        "line": 775,
+        "router": "publicRouter",
+        "method": "GET",
+        "path": "/passes/:token"
+      },
+      {
+        "file": "server/src/routes/public.js",
+        "line": 784,
+        "router": "publicRouter",
+        "method": "GET",
+        "path": "/passes/:token/qr.svg"
+      },
+      {
+        "file": "server/src/routes/public.js",
+        "line": 793,
+        "router": "publicRouter",
+        "method": "GET",
+        "path": "/passes/:token/pdf"
+      },
+      {
+        "file": "server/src/routes/public.js",
+        "line": 814,
+        "router": "publicRouter",
+        "method": "POST",
+        "path": "/account-access"
+      },
+      {
+        "file": "server/src/routes/public.js",
+        "line": 844,
+        "router": "publicRouter",
+        "method": "GET",
+        "path": "/account-access/:token"
+      },
+      {
+        "file": "server/src/routes/public.js",
+        "line": 868,
+        "router": "publicRouter",
+        "method": "GET",
+        "path": "/awards"
+      },
+      {
+        "file": "server/src/routes/public.js",
+        "line": 877,
+        "router": "publicRouter",
+        "method": "GET",
+        "path": "/felicitation"
+      },
+      {
+        "file": "server/src/routes/public.js",
+        "line": 893,
+        "router": "publicRouter",
+        "method": "POST",
+        "path": "/award-applications"
+      },
+      {
+        "file": "server/src/routes/public.js",
+        "line": 1077,
+        "router": "publicRouter",
+        "method": "POST",
+        "path": "/award-applications/:id/register"
+      },
+      {
+        "file": "server/src/routes/public.js",
+        "line": 1108,
+        "router": "publicRouter",
+        "method": "GET",
+        "path": "/award-applications/:id/quote"
+      },
+      {
+        "file": "server/src/routes/public.js",
+        "line": 1176,
+        "router": "publicRouter",
+        "method": "GET",
+        "path": "/forum/:forum"
+      },
+      {
+        "file": "server/src/routes/public.js",
+        "line": 1188,
+        "router": "publicRouter",
+        "method": "GET",
+        "path": "/highlights"
+      },
+      {
+        "file": "server/src/routes/public.js",
+        "line": 1202,
+        "router": "publicRouter",
+        "method": "GET",
+        "path": "/testimonials"
+      },
+      {
+        "file": "server/src/routes/public.js",
+        "line": 1216,
+        "router": "publicRouter",
+        "method": "GET",
+        "path": "/articles"
+      },
+      {
+        "file": "server/src/routes/public.js",
+        "line": 1228,
+        "router": "publicRouter",
+        "method": "GET",
+        "path": "/articles/:slug"
+      },
+      {
+        "file": "server/src/routes/public.js",
+        "line": 1244,
+        "router": "publicRouter",
+        "method": "POST",
+        "path": "/forms/:key/submit"
+      },
+      {
+        "file": "server/src/serviceProviders.js",
+        "line": 117,
+        "router": "router",
+        "method": "GET",
+        "path": "/service-provider/booths"
+      },
+      {
+        "file": "server/src/serviceProviders.js",
+        "line": 129,
+        "router": "router",
+        "method": "POST",
+        "path": "/service-provider/bookings"
+      },
+      {
+        "file": "server/src/serviceProviders.js",
+        "line": 210,
+        "router": "router",
+        "method": "GET",
+        "path": "/service-provider/bookings/:token"
+      },
+      {
+        "file": "server/src/serviceProviders.js",
+        "line": 223,
+        "router": "router",
+        "method": "POST",
+        "path": "/service-provider/payments/verify"
+      },
+      {
+        "file": "server/src/serviceProviders.js",
+        "line": 244,
+        "router": "router",
+        "method": "POST",
+        "path": "/service-provider/checklist"
+      },
+      {
+        "file": "server/src/serviceProviders.js",
+        "line": 304,
+        "router": "router",
+        "method": "GET",
+        "path": "/service-provider"
+      },
+      {
+        "file": "server/src/serviceProviders.js",
+        "line": 316,
+        "router": "router",
+        "method": "PUT",
+        "path": "/service-provider/booths/:code"
+      },
+      {
+        "file": "server/src/serviceProviders.js",
+        "line": 378,
+        "router": "router",
+        "method": "GET",
+        "path": "/service-provider/submissions/:id/files/:field"
+      },
+      {
+        "file": "server/src/serviceProviders.js",
+        "line": 399,
+        "router": "router",
+        "method": "POST",
+        "path": "/service-provider/bookings/:id/:action"
+      }
+    ],
+    "schema_symbols": []
+  },
+  "gemgold": {
+    "commit": "a3b69f159af1a355687273bf29384e52d84b8ee1",
+    "source_files": [
+      {
+        "path": "apps/api/src/app.test.ts",
+        "lines": 85
+      },
+      {
+        "path": "apps/api/src/app.ts",
+        "lines": 805
+      },
+      {
+        "path": "apps/api/src/attendance.test.ts",
+        "lines": 20
+      },
+      {
+        "path": "apps/api/src/attendance.ts",
+        "lines": 704
+      },
+      {
+        "path": "apps/api/src/auth.ts",
+        "lines": 114
+      },
+      {
+        "path": "apps/api/src/auto-match.test.ts",
+        "lines": 15
+      },
+      {
+        "path": "apps/api/src/auto-match.ts",
+        "lines": 71
+      },
+      {
+        "path": "apps/api/src/config.ts",
+        "lines": 20
+      },
+      {
+        "path": "apps/api/src/email-templates.test.ts",
+        "lines": 50
+      },
+      {
+        "path": "apps/api/src/email-templates.ts",
+        "lines": 236
+      },
+      {
+        "path": "apps/api/src/entry-access.test.ts",
+        "lines": 29
+      },
+      {
+        "path": "apps/api/src/entry-access.ts",
+        "lines": 30
+      },
+      {
+        "path": "apps/api/src/image-upload.test.ts",
+        "lines": 18
+      },
+      {
+        "path": "apps/api/src/image-upload.ts",
+        "lines": 18
+      },
+      {
+        "path": "apps/api/src/lib.ts",
+        "lines": 23
+      },
+      {
+        "path": "apps/api/src/meeting-feedback.test.ts",
+        "lines": 173
+      },
+      {
+        "path": "apps/api/src/meeting-feedback.ts",
+        "lines": 187
+      },
+      {
+        "path": "apps/api/src/meeting-outcome.test.ts",
+        "lines": 35
+      },
+      {
+        "path": "apps/api/src/meeting-service.ts",
+        "lines": 128
+      },
+      {
+        "path": "apps/api/src/openapi.ts",
+        "lines": 13
+      },
+      {
+        "path": "apps/api/src/pass-credential.ts",
+        "lines": 19
+      },
+      {
+        "path": "apps/api/src/pass-email.test.ts",
+        "lines": 68
+      },
+      {
+        "path": "apps/api/src/pass-email.ts",
+        "lines": 124
+      },
+      {
+        "path": "apps/api/src/pass-id.test.ts",
+        "lines": 20
+      },
+      {
+        "path": "apps/api/src/pass-id.ts",
+        "lines": 12
+      },
+      {
+        "path": "apps/api/src/password.test.ts",
+        "lines": 13
+      },
+      {
+        "path": "apps/api/src/password.ts",
+        "lines": 16
+      },
+      {
+        "path": "apps/api/src/phone-verification.test.ts",
+        "lines": 30
+      },
+      {
+        "path": "apps/api/src/phone-verification.ts",
+        "lines": 39
+      },
+      {
+        "path": "apps/api/src/policy.test.ts",
+        "lines": 6
+      },
+      {
+        "path": "apps/api/src/policy.ts",
+        "lines": 4
+      },
+      {
+        "path": "apps/api/src/rate-limit.test.ts",
+        "lines": 58
+      },
+      {
+        "path": "apps/api/src/rate-limit.ts",
+        "lines": 53
+      },
+      {
+        "path": "apps/api/src/retailer-access.test.ts",
+        "lines": 12
+      },
+      {
+        "path": "apps/api/src/scan-service.ts",
+        "lines": 41
+      },
+      {
+        "path": "apps/api/src/server.ts",
+        "lines": 5
+      },
+      {
+        "path": "apps/api/src/service-provider.test.ts",
+        "lines": 82
+      },
+      {
+        "path": "apps/api/src/service-provider.ts",
+        "lines": 153
+      },
+      {
+        "path": "apps/web/src/AccountActivation.tsx",
+        "lines": 15
+      },
+      {
+        "path": "apps/web/src/AdminPortal.tsx",
+        "lines": 4495
+      },
+      {
+        "path": "apps/web/src/AuthGate.tsx",
+        "lines": 246
+      },
+      {
+        "path": "apps/web/src/BrandLogo.tsx",
+        "lines": 11
+      },
+      {
+        "path": "apps/web/src/EmailedPass.tsx",
+        "lines": 31
+      },
+      {
+        "path": "apps/web/src/EntryScanner.tsx",
+        "lines": 182
+      },
+      {
+        "path": "apps/web/src/EntryStaffAdmin.tsx",
+        "lines": 330
+      },
+      {
+        "path": "apps/web/src/EventPass.tsx",
+        "lines": 96
+      },
+      {
+        "path": "apps/web/src/LiveAttendance.tsx",
+        "lines": 832
+      },
+      {
+        "path": "apps/web/src/main.tsx",
+        "lines": 437
+      },
+      {
+        "path": "apps/web/src/MeetingFeedback.tsx",
+        "lines": 77
+      },
+      {
+        "path": "apps/web/src/MeetingFeedbackReport.tsx",
+        "lines": 141
+      },
+      {
+        "path": "apps/web/src/OperatorPortal.tsx",
+        "lines": 866
+      },
+      {
+        "path": "apps/web/src/PassPhotoInput.tsx",
+        "lines": 118
+      },
+      {
+        "path": "apps/web/src/PassSample.tsx",
+        "lines": 37
+      },
+      {
+        "path": "apps/web/src/profile-photo.ts",
+        "lines": 20
+      },
+      {
+        "path": "apps/web/src/RelationshipManagerPortal.tsx",
+        "lines": 80
+      },
+      {
+        "path": "apps/web/src/RelationshipManagersAdmin.tsx",
+        "lines": 498
+      },
+      {
+        "path": "apps/web/src/RetailerPortal.tsx",
+        "lines": 52
+      },
+      {
+        "path": "apps/web/src/ServiceProviderPortal.tsx",
+        "lines": 232
+      },
+      {
+        "path": "apps/web/src/SpotRegistration.tsx",
+        "lines": 37
+      },
+      {
+        "path": "apps/web/src/StaffAccountActions.tsx",
+        "lines": 204
+      },
+      {
+        "path": "apps/web/src/StaffPassRegistration.tsx",
+        "lines": 19
+      },
+      {
+        "path": "apps/web/src/vite-env.d.ts",
+        "lines": 1
+      },
+      {
+        "path": "packages/shared/src/index.ts",
+        "lines": 29
+      },
+      {
+        "path": "prisma/bootstrap-production.ts",
+        "lines": 84
+      },
+      {
+        "path": "prisma/migrations/202610270001_initial/migration.sql",
+        "lines": 373
+      },
+      {
+        "path": "prisma/migrations/202610270002_event_breaks/migration.sql",
+        "lines": 22
+      },
+      {
+        "path": "prisma/migrations/202610270003_relationship_managers/migration.sql",
+        "lines": 31
+      },
+      {
+        "path": "prisma/migrations/202610270004_password_credentials/migration.sql",
+        "lines": 15
+      },
+      {
+        "path": "prisma/migrations/202610270005_event_branding/migration.sql",
+        "lines": 1
+      },
+      {
+        "path": "prisma/migrations/202610280001_legacy_import_tracking/migration.sql",
+        "lines": 17
+      },
+      {
+        "path": "prisma/migrations/202610280002_rehearsal_mode/migration.sql",
+        "lines": 2
+      },
+      {
+        "path": "prisma/migrations/202610290001_pass_display_sequence/migration.sql",
+        "lines": 4
+      },
+      {
+        "path": "prisma/migrations/202610290002_event_settings/migration.sql",
+        "lines": 2
+      },
+      {
+        "path": "prisma/migrations/202610300001_product_segments/migration.sql",
+        "lines": 2
+      },
+      {
+        "path": "prisma/migrations/202610300002_meeting_outcomes/migration.sql",
+        "lines": 10
+      },
+      {
+        "path": "prisma/migrations/202610300003_universal_entry_passes/migration.sql",
+        "lines": 65
+      },
+      {
+        "path": "prisma/migrations/202610300004_reuse_completed_station/migration.sql",
+        "lines": 4
+      },
+      {
+        "path": "prisma/migrations/202611020001_shared_manufacturer_sessions_and_spot_verification/migration.sql",
+        "lines": 53
+      },
+      {
+        "path": "prisma/migrations/202611030001_dashboard_profiles/migration.sql",
+        "lines": 6
+      },
+      {
+        "path": "prisma/migrations/202611030002_retailer_meeting_requests/migration.sql",
+        "lines": 21
+      },
+      {
+        "path": "prisma/migrations/202611050001_manufacturer_gallery/migration.sql",
+        "lines": 2
+      },
+      {
+        "path": "prisma/migrations/202611050002_smtp_email_outbox/migration.sql",
+        "lines": 17
+      },
+      {
+        "path": "prisma/migrations/202611050003_account_invitations/migration.sql",
+        "lines": 13
+      },
+      {
+        "path": "prisma/migrations/202612160001_service_provider_meetings/migration.sql",
+        "lines": 22
+      },
+      {
+        "path": "prisma/migrations/202612160002_meeting_feedback/migration.sql",
+        "lines": 3
+      },
+      {
+        "path": "prisma/migrations/202612160003_live_attendance/migration.sql",
+        "lines": 18
+      },
+      {
+        "path": "prisma/migrations/202612240001_entry_staff/migration.sql",
+        "lines": 4
+      },
+      {
+        "path": "prisma/schema.prisma",
+        "lines": 601
+      },
+      {
+        "path": "prisma/seed.ts",
+        "lines": 269
+      }
+    ],
+    "routes": [
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 59,
+        "router": "app",
+        "method": "GET",
+        "path": "/health"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 60,
+        "router": "app",
+        "method": "GET",
+        "path": "/health/live"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 61,
+        "router": "app",
+        "method": "GET",
+        "path": "/health/ready"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 71,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/public/event-assets/:filename"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 110,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/public/account-invitations/:token"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 111,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/public/account-invitations/view"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 137,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/public/spot-phone-verifications/request"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 146,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/public/spot-phone-verifications/verify"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 152,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/public/events/:slug/spot-registrations"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 161,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/public/events/:slug/staff-pass-options"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 162,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/public/events/:slug/staff-pass-registrations"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 178,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/profile-images/:filename"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 182,
+        "router": "app",
+        "method": "PATCH",
+        "path": "/v1/relationship-manager/profile-photo"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 192,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/retailer/relationship-manager-photo"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 198,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/retailer/profile-photo"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 204,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/auth/change-password"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 217,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/scans/resolve"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 218,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/meetings/:id/start"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 219,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/meetings/:id/end"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 220,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/walk-in-meetings/start"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 221,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/admin/overview"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 260,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/admin/participants"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 272,
+        "router": "app",
+        "method": "PATCH",
+        "path": "/v1/admin/participants/:id"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 293,
+        "router": "app",
+        "method": "PATCH",
+        "path": "/v1/admin/manufacturers/:id/decision"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 307,
+        "router": "app",
+        "method": "PUT",
+        "path": "/v1/admin/manufacturers/:id/setup"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 347,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/admin/manufacturers/:id/invitation"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 352,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/admin/events/:id/generate-slots"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 371,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/admin/scheduling"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 382,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/admin/auto-match-proposals"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 393,
+        "router": "app",
+        "method": "PATCH",
+        "path": "/v1/admin/retailers/:id/product-segments"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 398,
+        "router": "app",
+        "method": "PATCH",
+        "path": "/v1/admin/manufacturers/:id/product-segments"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 403,
+        "router": "app",
+        "method": "PATCH",
+        "path": "/v1/manufacturers/:id/profile"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 410,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/manufacturers/:id/gallery-images"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 419,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/manufacturers/:id/logo"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 427,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/admin/meetings"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 431,
+        "router": "app",
+        "method": "PATCH",
+        "path": "/v1/admin/meetings/:id/cancel"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 435,
+        "router": "app",
+        "method": "PATCH",
+        "path": "/v1/admin/registrations/:id/decision"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 463,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/admin/passes"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 467,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/admin/pass-holders"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 486,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/admin/passes/:participantId/reissue"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 490,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/admin/passes/:participantId/revoke"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 493,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/admin/scan-audit"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 497,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/admin/reports"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 513,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/admin/email-delivery"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 517,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/admin/admin-users"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 521,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/admin/admin-users"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 529,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/admin/admin-users/:id/invitation"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 534,
+        "router": "app",
+        "method": "PATCH",
+        "path": "/v1/admin/admin-users/:id/status"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 548,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/admin/email-delivery/test"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 570,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/admin/account-email"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 578,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/admin/spot-registrations"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 601,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/admin/relationship-managers"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 617,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/admin/relationship-managers"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 628,
+        "router": "app",
+        "method": "PATCH",
+        "path": "/v1/admin/staff/:id/status"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 642,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/admin/staff/:id/reset-password"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 657,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/admin/retailers"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 662,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/admin/retailers/:id/portal-password"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 667,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/admin/retailers/:id/invitation"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 670,
+        "router": "app",
+        "method": "PUT",
+        "path": "/v1/admin/retailers/:id/relationship-manager"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 688,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/admin/events/:id/settings"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 694,
+        "router": "app",
+        "method": "PUT",
+        "path": "/v1/admin/events/:id/settings"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 728,
+        "router": "app",
+        "method": "PUT",
+        "path": "/v1/admin/events/:id/logo"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 738,
+        "router": "app",
+        "method": "PATCH",
+        "path": "/v1/admin/events/:id/branding"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 748,
+        "router": "app",
+        "method": "PATCH",
+        "path": "/v1/admin/events/:id/rehearsal-mode"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 753,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/retailer/meeting-requests"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 769,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/relationship-manager/dashboard"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 776,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/retailer/dashboard"
+      },
+      {
+        "file": "apps/api/src/app.ts",
+        "line": 782,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/operator/schedule"
+      },
+      {
+        "file": "apps/api/src/attendance.ts",
+        "line": 299,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/admin/entry-staff"
+      },
+      {
+        "file": "apps/api/src/attendance.ts",
+        "line": 312,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/admin/entry-staff"
+      },
+      {
+        "file": "apps/api/src/attendance.ts",
+        "line": 397,
+        "router": "app",
+        "method": "PATCH",
+        "path": "/v1/admin/entry-staff/:id"
+      },
+      {
+        "file": "apps/api/src/attendance.ts",
+        "line": 429,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/entry/settings"
+      },
+      {
+        "file": "apps/api/src/attendance.ts",
+        "line": 451,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/entry/check-in"
+      },
+      {
+        "file": "apps/api/src/attendance.ts",
+        "line": 554,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/attendance"
+      },
+      {
+        "file": "apps/api/src/attendance.ts",
+        "line": 581,
+        "router": "app",
+        "method": "PATCH",
+        "path": "/v1/admin/attendance/:eventId/settings"
+      },
+      {
+        "file": "apps/api/src/attendance.ts",
+        "line": 596,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/admin/attendance/:eventId/checkout"
+      },
+      {
+        "file": "apps/api/src/attendance.ts",
+        "line": 643,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/admin/attendance/:eventId/share"
+      },
+      {
+        "file": "apps/api/src/attendance.ts",
+        "line": 666,
+        "router": "app",
+        "method": "DELETE",
+        "path": "/v1/admin/attendance/:eventId/share"
+      },
+      {
+        "file": "apps/api/src/attendance.ts",
+        "line": 677,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/public/live-attendance"
+      },
+      {
+        "file": "apps/api/src/auth.ts",
+        "line": 27,
+        "router": "router",
+        "method": "POST",
+        "path": "/password-login"
+      },
+      {
+        "file": "apps/api/src/auth.ts",
+        "line": 51,
+        "router": "router",
+        "method": "GET",
+        "path": "/me"
+      },
+      {
+        "file": "apps/api/src/auth.ts",
+        "line": 60,
+        "router": "router",
+        "method": "POST",
+        "path": "/request-otp"
+      },
+      {
+        "file": "apps/api/src/auth.ts",
+        "line": 70,
+        "router": "router",
+        "method": "POST",
+        "path": "/verify-otp"
+      },
+      {
+        "file": "apps/api/src/auth.ts",
+        "line": 89,
+        "router": "router",
+        "method": "POST",
+        "path": "/logout"
+      },
+      {
+        "file": "apps/api/src/meeting-feedback.ts",
+        "line": 23,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/reports/meeting-feedback"
+      },
+      {
+        "file": "apps/api/src/meeting-feedback.ts",
+        "line": 143,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/relationship-manager/meetings/:id/feedback"
+      },
+      {
+        "file": "apps/api/src/meeting-feedback.ts",
+        "line": 159,
+        "router": "app",
+        "method": "PUT",
+        "path": "/v1/meetings/:id/feedback"
+      },
+      {
+        "file": "apps/api/src/pass-email.ts",
+        "line": 68,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/admin/passes/:id/email"
+      },
+      {
+        "file": "apps/api/src/pass-email.ts",
+        "line": 99,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/public/emailed-pass"
+      },
+      {
+        "file": "apps/api/src/rate-limit.test.ts",
+        "line": 25,
+        "router": "app",
+        "method": "POST",
+        "path": "/login"
+      },
+      {
+        "file": "apps/api/src/rate-limit.test.ts",
+        "line": 44,
+        "router": "app",
+        "method": "POST",
+        "path": "/scan"
+      },
+      {
+        "file": "apps/api/src/service-provider.ts",
+        "line": 42,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/admin/service-provider-booths"
+      },
+      {
+        "file": "apps/api/src/service-provider.ts",
+        "line": 59,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/admin/service-provider-booths"
+      },
+      {
+        "file": "apps/api/src/service-provider.ts",
+        "line": 85,
+        "router": "app",
+        "method": "GET",
+        "path": "/v1/service-provider/dashboard"
+      },
+      {
+        "file": "apps/api/src/service-provider.ts",
+        "line": 100,
+        "router": "app",
+        "method": "POST",
+        "path": "/v1/service-provider/meetings"
+      },
+      {
+        "file": "apps/api/src/service-provider.ts",
+        "line": 142,
+        "router": "app",
+        "method": "PATCH",
+        "path": "/v1/service-provider/meetings/:id/notes"
+      }
+    ],
+    "schema_symbols": [
+      {
+        "kind": "enum",
+        "name": "UserRole"
+      },
+      {
+        "kind": "enum",
+        "name": "OrganizationType"
+      },
+      {
+        "kind": "enum",
+        "name": "ParticipantStatus"
+      },
+      {
+        "kind": "enum",
+        "name": "ParticipantCategory"
+      },
+      {
+        "kind": "enum",
+        "name": "MeetingStatus"
+      },
+      {
+        "kind": "enum",
+        "name": "MeetingOutcome"
+      },
+      {
+        "kind": "enum",
+        "name": "PassStatus"
+      },
+      {
+        "kind": "enum",
+        "name": "ScanResult"
+      },
+      {
+        "kind": "model",
+        "name": "User"
+      },
+      {
+        "kind": "model",
+        "name": "PasswordCredential"
+      },
+      {
+        "kind": "model",
+        "name": "Organization"
+      },
+      {
+        "kind": "model",
+        "name": "OrganizationUser"
+      },
+      {
+        "kind": "model",
+        "name": "Event"
+      },
+      {
+        "kind": "model",
+        "name": "EventScheduleDay"
+      },
+      {
+        "kind": "model",
+        "name": "EventBreak"
+      },
+      {
+        "kind": "model",
+        "name": "ParticipantProfile"
+      },
+      {
+        "kind": "model",
+        "name": "EventParticipant"
+      },
+      {
+        "kind": "model",
+        "name": "RetailerManagerAssignment"
+      },
+      {
+        "kind": "model",
+        "name": "ManufacturerProfile"
+      },
+      {
+        "kind": "model",
+        "name": "Booth"
+      },
+      {
+        "kind": "model",
+        "name": "ServiceProviderMeeting"
+      },
+      {
+        "kind": "model",
+        "name": "BoothStation"
+      },
+      {
+        "kind": "model",
+        "name": "AvailabilitySlot"
+      },
+      {
+        "kind": "model",
+        "name": "Meeting"
+      },
+      {
+        "kind": "model",
+        "name": "MeetingRequest"
+      },
+      {
+        "kind": "model",
+        "name": "OperatorActiveMeeting"
+      },
+      {
+        "kind": "model",
+        "name": "MeetingHistory"
+      },
+      {
+        "kind": "model",
+        "name": "Pass"
+      },
+      {
+        "kind": "model",
+        "name": "EntryCheckIn"
+      },
+      {
+        "kind": "model",
+        "name": "AttendanceMovement"
+      },
+      {
+        "kind": "model",
+        "name": "AttendanceShare"
+      },
+      {
+        "kind": "model",
+        "name": "ScanEvent"
+      },
+      {
+        "kind": "model",
+        "name": "LoginOtp"
+      },
+      {
+        "kind": "model",
+        "name": "Session"
+      },
+      {
+        "kind": "model",
+        "name": "SpotRegistrationPhoneVerification"
+      },
+      {
+        "kind": "model",
+        "name": "IdempotencyRecord"
+      },
+      {
+        "kind": "model",
+        "name": "Invitation"
+      },
+      {
+        "kind": "model",
+        "name": "NotificationLog"
+      },
+      {
+        "kind": "model",
+        "name": "AuditLog"
+      },
+      {
+        "kind": "model",
+        "name": "LegacyImportRecord"
+      }
+    ]
+  }
+}

@@ -221,6 +221,7 @@ export default function ProviderPortal() {
           </small>
         </p>
         <nav aria-label="Provider dashboard">
+          {user.eventOperations && <a href="/provider/operations/">Event operations</a>}
           {[
             ['overview', 'Overview'],
             ['scan', 'Scan visitor'],

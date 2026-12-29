@@ -6,7 +6,9 @@ export function escapeHtml(value = '') {
 }
 
 export function isUtilityPage(path = '') {
-  return /^\/(?:admin|provider|cart|checkout|my-account)(?:\/|$)/.test(path);
+  return /^\/(?:admin|provider|provider-profile|relationship-manager|operations|gate|event-pass|meeting-feedback|activate-account|cart|checkout|my-account)(?:\/|$)/.test(
+    path,
+  );
 }
 
 const genericDescription = 'A Knowledge and Networking Platform where Forward-Thinking Jewellers Meet!';

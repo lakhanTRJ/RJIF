@@ -19,6 +19,16 @@ export function validateAdminSession(findUser) {
 
 export function requireAdmin(req, res, next) {
   if (!req.session?.adminId) return res.status(401).json({ error: 'Authentication required' });
+  if (req.session.role === 'relationship_manager') {
+    const route = req.originalUrl.split('?')[0];
+    if (
+      !(
+        (route === '/api/admin/session' && req.method === 'GET') ||
+        (route === '/api/admin/logout' && req.method === 'POST')
+      )
+    )
+      return res.status(403).json({ error: 'Use the relationship manager portal for assigned delegates.' });
+  }
   if (req.session.role === 'article_publisher') {
     const route = req.originalUrl.split('?')[0];
     const allowed =
@@ -57,7 +67,7 @@ export function requireCsrf(req, res, next) {
   if (
     !expected ||
     !supplied ||
-    supplied.length !== expected.length ||
+    Buffer.byteLength(supplied) !== Buffer.byteLength(expected) ||
     !crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(expected))
   ) {
     return res.status(403).json({ error: 'Invalid CSRF token' });

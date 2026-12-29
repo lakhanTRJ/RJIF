@@ -2,6 +2,7 @@ export const adminRouteGroups = [
   {
     label: 'Event operations',
     items: [
+      ['event-operations', 'Event operations', 'Event editions, delegates and operational activity'],
       ['check-in', 'Event check-in', 'Scan delegate passes at the entrance'],
       ['registrations', 'Registrations', 'Payments, attendees and issued passes'],
       ['event-staff', 'Event staff', 'Manage restricted gate-team access'],

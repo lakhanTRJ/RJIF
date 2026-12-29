@@ -1,3 +1,4 @@
+import { config } from './config.js';
 import { meetingChange, meetingsFor, saveMeetingFeedback } from './providerMeetings.js';
 import crypto from 'node:crypto';
 import { Router } from 'express';
@@ -59,7 +60,9 @@ providerRouter.use(
     next();
   }),
 );
-providerRouter.get('/session', (req, res) => res.json({ ...req.provider, csrfToken: issueCsrf(req) }));
+providerRouter.get('/session', (req, res) =>
+  res.json({ ...req.provider, csrfToken: issueCsrf(req), eventOperations: config.eventOperationsEnabled }),
+);
 providerRouter.post('/logout', requireCsrf, (req, res, next) =>
   req.session.destroy((e) => (e ? next(e) : res.json({ ok: true }))),
 );

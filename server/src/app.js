@@ -1,3 +1,5 @@
+import { safeRequestPath } from './requestLogging.js';
+import { operationsRouter } from './operations/router.js';
 import { providerRouter } from './providerLeads.js';
 import { southForumVisible, isSouthForumPath } from './forumVisibility.js';
 import path from 'node:path';
@@ -25,7 +27,10 @@ export function createApp() {
   app.disable('x-powered-by');
   app.use((req, res, next) => {
     const started = Date.now(),
-      requestId = String(req.get('x-request-id') || crypto.randomUUID()).slice(0, 100);
+      suppliedRequestId = String(req.get('x-request-id') || ''),
+      requestId = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(suppliedRequestId)
+        ? suppliedRequestId
+        : crypto.randomUUID();
     req.requestId = requestId;
     res.set('X-Request-Id', requestId);
     res.on('finish', () =>
@@ -35,7 +40,7 @@ export function createApp() {
           type: 'http',
           requestId,
           method: req.method,
-          path: req.originalUrl,
+          path: safeRequestPath(req.originalUrl),
           status: res.statusCode,
           durationMs: Date.now() - started,
         }),
@@ -51,6 +56,7 @@ export function createApp() {
           defaultSrc: ["'self'"],
           imgSrc: [
             "'self'",
+            'blob:',
             'data:',
             'https://i.ytimg.com',
             'https://www.facebook.com',
@@ -112,17 +118,20 @@ export function createApp() {
   app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
   app.get('/api/ready', async (req, res) => {
     try {
-      const [rows] = await pool.query(
-        "SELECT id FROM schema_migrations WHERE id IN ('021_razorpay_account_binding.sql','024_award_invitations.sql','025_speaker_event_year.sql','026_service_providers.sql','027_service_submission_optional_fields.sql','028_service_booth_details.sql','029_service_booth_fields.sql','030_complimentary_approvals.sql','031_complimentary_company_limits.sql','032_forum_visibility.sql','033_named_booths_booked.sql','034_provider_leads.sql')",
+      const files = (await fs.readdir(path.resolve(__dirname, '../../database/migrations'))).filter(
+        (name) => name.endsWith('.sql') && (config.eventOperationsEnabled || Number(name.slice(0, 3)) < 38),
       );
+      const [rows] = await pool.query('SELECT id FROM schema_migrations');
+      const applied = new Set(rows.map((row) => row.id));
+      if (files.some((file) => !applied.has(file))) throw new Error('Incomplete migrations');
       await fs.access(path.resolve(config.uploadDir));
-      if (rows.length !== 12) throw new Error('Database migrations are incomplete');
       res.json({ status: 'ready' });
     } catch (error) {
-      console.error(JSON.stringify({ level: 'error', type: 'readiness', message: error.message }));
+      console.error(JSON.stringify({ level: 'error', type: 'readiness', code: error.code || 'not_ready' }));
       res.status(503).json({ status: 'not_ready' });
     }
   });
+  app.use('/api/ops', operationsRouter);
   app.use('/api/public', publicRouter);
   app.use('/api/admin', adminRouter);
   app.use('/api/provider', providerRouter);
@@ -212,11 +221,13 @@ export function createApp() {
           );
       }
       let page =
-        req.path.startsWith('/admin') || req.path.startsWith('/provider')
+        req.path.startsWith('/admin') || /^\/provider(?:\/|$)/.test(req.path)
           ? {
               path: req.path,
-              title: req.path.startsWith('/provider') ? 'Service Provider Leads' : 'RJIF Administration',
-              seo_title: req.path.startsWith('/provider') ? 'Service Provider Leads' : 'RJIF Administration',
+              title: /^\/provider(?:\/|$)/.test(req.path) ? 'Service Provider Leads' : 'RJIF Administration',
+              seo_title: /^\/provider(?:\/|$)/.test(req.path)
+                ? 'Service Provider Leads'
+                : 'RJIF Administration',
             }
           : await getPublishedPage(req.path);
       if (!page && req.path.startsWith('/blog/')) {
@@ -234,19 +245,36 @@ export function createApp() {
           };
       }
       page = await currentSeoPage(page);
-      const status = page || req.path.startsWith('/admin') || req.path.startsWith('/provider') ? 200 : 404;
+      const status = page || isUtilityPage(req.path) ? 200 : 404;
       const noindex = config.stagingNoindex || isUtilityPage(req.path) || status === 404;
+      const utilityTitle = /^\/provider-profile/.test(req.path)
+        ? 'Service provider profile - India Forum'
+        : /^\/event-pass/.test(req.path)
+          ? 'Your event pass — India Forum'
+          : /^\/gate/.test(req.path)
+            ? 'Gate scanner — India Forum'
+            : /^\/relationship-manager/.test(req.path)
+              ? 'Relationship manager — India Forum'
+              : /^\/activate-account/.test(req.path)
+                ? 'Account access — India Forum'
+                : /^\/meeting-feedback/.test(req.path)
+                  ? 'Meeting feedback — India Forum'
+                  : 'Event operations — India Forum';
       if (noindex) res.set('X-Robots-Tag', 'noindex, nofollow');
-      res
-        .status(status)
-        .send(
-          injectSeo(
-            html,
-            { ...(page || { path: req.path, title: 'Page not found' }), tracking_path: req.originalUrl },
-            config.publicOrigin,
-            noindex,
-          ),
-        );
+      res.status(status).send(
+        injectSeo(
+          html,
+          {
+            ...(page || {
+              path: req.path,
+              title: isUtilityPage(req.path) ? utilityTitle : 'Page not found',
+            }),
+            tracking_path: req.originalUrl,
+          },
+          config.publicOrigin,
+          noindex,
+        ),
+      );
     } catch (e) {
       next(e);
     }
@@ -257,13 +285,25 @@ export function createApp() {
         level: 'error',
         type: 'request',
         requestId: req.requestId,
-        message: error.message,
-        stack: config.env === 'production' ? undefined : error.stack,
+        message: 'Request failed',
+        code: req.path.startsWith('/api/ops')
+          ? String(error.code || 'unexpected_error').slice(0, 80)
+          : undefined,
+        stack:
+          config.env === 'production'
+            ? undefined
+            : String(error.stack || '')
+                .split('\n')
+                .filter((line) => line.trim().startsWith('at '))
+                .join('\n'),
       }),
     );
     if (res.headersSent) return next(error);
     res.status(500).json({
-      error: config.env === 'production' ? 'Internal server error' : error.message,
+      error:
+        config.env === 'production' || req.path.startsWith('/api/ops')
+          ? 'Internal server error'
+          : error.message,
       requestId: req.requestId,
     });
   });

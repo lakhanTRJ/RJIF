@@ -111,7 +111,13 @@ adminRouter.post('/login', loginLimiter, async (req, res, next) => {
       req.session.adminId = users[0].id;
       req.session.role = users[0].role;
       req.session.authVersion = users[0].auth_version;
-      res.json({ id: users[0].id, email: users[0].email, role: users[0].role, csrfToken: issueCsrf(req) });
+      res.json({
+        id: users[0].id,
+        email: users[0].email,
+        role: users[0].role,
+        features: { eventOperations: config.eventOperationsEnabled },
+        csrfToken: issueCsrf(req),
+      });
     });
   } catch (error) {
     next(error);
@@ -130,7 +136,12 @@ adminRouter.post('/logout', requireAdmin, requireCsrf, (req, res, next) =>
   req.session.destroy((error) => (error ? next(error) : res.json({ ok: true }))),
 );
 adminRouter.get('/session', requireAdmin, (req, res) =>
-  res.json({ authenticated: true, role: req.session.role, csrfToken: issueCsrf(req) }),
+  res.json({
+    authenticated: true,
+    role: req.session.role,
+    csrfToken: issueCsrf(req),
+    features: { eventOperations: config.eventOperationsEnabled },
+  }),
 );
 adminRouter.get('/pages', requireAdmin, async (req, res, next) => {
   try {
@@ -1216,9 +1227,19 @@ adminRouter.get('/registrations', requireAdmin, async (req, res, next) => {
         : type
           ? `AND o.complimentary_approval='${type === 'pending_approval' ? 'pending' : type}'`
           : '';
+    const search = String(req.query.q || '').trim();
+    if (search.length > 120)
+      return res.status(422).json({ error: 'Search must be 120 characters or fewer.' });
+    const pattern = `%${search.replace(/[!%_]/g, (character) => '!' + character)}%`;
+    const searchSql = search
+      ? `AND (o.customer_name LIKE ? ESCAPE '!' OR o.company LIKE ? ESCAPE '!' OR o.email LIKE ? ESCAPE '!' OR o.phone LIKE ? ESCAPE '!' OR o.gstin LIKE ? ESCAPE '!' OR CAST(o.id AS CHAR)=? OR o.public_id LIKE ? ESCAPE '!' OR EXISTS(SELECT 1 FROM order_attendees sa WHERE sa.order_id=o.id AND (sa.full_name LIKE ? ESCAPE '!' OR sa.email LIKE ? ESCAPE '!' OR sa.phone LIKE ? ESCAPE '!')) OR EXISTS(SELECT 1 FROM digital_passes sp WHERE sp.order_id=o.id AND sp.pass_number LIKE ? ESCAPE '!'))`
+      : '';
+    const searchValues = search
+      ? [pattern, pattern, pattern, pattern, pattern, search, pattern, pattern, pattern, pattern, pattern]
+      : [];
     const rows = await query(
-      `SELECT o.id,o.public_id,o.product_id,o.complimentary_approval,o.quantity,o.customer_name,o.company,o.email,o.phone,o.gstin,o.billing_address,o.total_paise,o.status,o.created_at,o.payment_method,o.payment_reference,o.payment_notes,o.paid_at,p.name AS product_name,p.forum,COUNT(DISTINCT oa.id) AS attendee_count,COUNT(DISTINCT dp.id) AS pass_count FROM commerce_orders o JOIN commerce_products p ON p.id=o.product_id LEFT JOIN order_attendees oa ON oa.order_id=o.id LEFT JOIN digital_passes dp ON dp.order_id=o.id WHERE o.archived_at IS NULL ${status ? 'AND o.status=?' : ''} ${typeSql} GROUP BY o.id ORDER BY o.created_at DESC LIMIT 200`,
-      status ? [status] : [],
+      `SELECT o.id,o.public_id,o.product_id,o.complimentary_approval,o.quantity,o.customer_name,o.company,o.email,o.phone,o.gstin,o.billing_address,o.total_paise,o.status,o.created_at,o.payment_method,o.payment_reference,o.payment_notes,o.paid_at,p.name AS product_name,p.forum,COUNT(DISTINCT oa.id) AS attendee_count,COUNT(DISTINCT dp.id) AS pass_count FROM commerce_orders o JOIN commerce_products p ON p.id=o.product_id LEFT JOIN order_attendees oa ON oa.order_id=o.id LEFT JOIN digital_passes dp ON dp.order_id=o.id WHERE o.archived_at IS NULL ${status ? 'AND o.status=?' : ''} ${typeSql} ${searchSql} GROUP BY o.id ORDER BY o.created_at DESC LIMIT 200`,
+      [...(status ? [status] : []), ...searchValues],
     );
     res.json(rows);
   } catch (error) {
@@ -1709,6 +1730,16 @@ adminRouter.post('/check-in/scan', requireAdmin, requireCsrf, async (req, res, n
         [req.session.adminId, hash],
       );
       return res.status(404).json({ result: 'invalid', error: 'This QR code is not a valid delegate pass' });
+    }
+    if (config.eventOperationsEnabled) {
+      const [activated] = await query(
+        'SELECT e.id FROM ops_passes ps JOIN ops_event_editions e ON e.id=ps.event_id WHERE ps.legacy_pass_id=? AND e.ops_enabled=1 LIMIT 1',
+        [pass.id],
+      );
+      if (activated)
+        return res
+          .status(409)
+          .json({ error: 'Use the new gate scanner for this event edition.', url: '/gate/' });
     }
     if (pass.status === 'cancelled') {
       await query(

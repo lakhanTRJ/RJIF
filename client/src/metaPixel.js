@@ -3,7 +3,12 @@ export const META_PIXEL_ID = '2860794577441096';
 export function canTrackMetaPage(url) {
   if (!['retailjewellerindiaforum.com', 'www.retailjewellerindiaforum.com'].includes(url.hostname))
     return false;
-  if (/^\/(?:admin|provider|my-account|delegate-pass)(?:\/|$)/.test(url.pathname)) return false;
+  if (
+    /^\/(?:admin|provider|provider-profile|relationship-manager|operations|gate|event-pass|meeting-feedback|activate-account|my-account|delegate-pass)(?:\/|$)/.test(
+      url.pathname,
+    )
+  )
+    return false;
   // Private invitation/order links must not be sent to the advertising service.
   return [...url.searchParams.keys()].every((key) => /^(?:utm_[a-z_]+|fbclid|gclid|pass)$/.test(key));
 }

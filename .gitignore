@@ -8,3 +8,9 @@ coverage/
 docs/reference-captures/
 backups/
 rjif-reference-package/
+
+# Private operational photographs and documents must never be versioned.
+event-operations-private/
+
+# Locally generated pass previews may contain participant data.
+/output/pdf/

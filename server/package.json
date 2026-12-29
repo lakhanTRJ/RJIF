@@ -9,7 +9,7 @@
     "migrate": "node scripts/migrate.js",
     "seed": "node scripts/seed.js",
     "create-admin": "node scripts/create-admin.js",
-    "test": "node --test",
+    "test": "node --test --test-concurrency=1",
     "lint": "eslint ."
   },
   "dependencies": {
@@ -27,11 +27,12 @@
     "qrcode": "^1.5.4",
     "read-excel-file": "^9.3.12",
     "sanitize-html": "^2.14.0",
+    "sharp": "^0.35.6",
     "write-excel-file": "^4.1.1"
   },
   "devDependencies": {
     "eslint": "^9.20.1",
-    "exceljs": "^4.4.0",
+    "fflate": "^0.8.4",
     "globals": "^15.15.0",
     "supertest": "^7.1.0"
   }

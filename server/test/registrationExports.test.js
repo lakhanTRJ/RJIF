@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import ExcelJS from 'exceljs';
+import readExcelFile from 'read-excel-file/node';
+import { unzipSync } from 'fflate';
 import { registrationWorkbook } from '../src/registrationExports.js';
 
 test('registration export is a valid workbook with typed amounts, text identifiers and separate attendees', async () => {
@@ -23,22 +24,25 @@ test('registration export is a valid workbook with typed amounts, text identifie
     ],
     attendees: [{ order_reference: 'order-1', attendee_number: 1, full_name: 'Guest', phone: '0012345' }],
   });
-  const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(buffer);
+  const workbook = await readExcelFile(buffer);
   assert.deepEqual(
-    workbook.worksheets.map((s) => s.name),
+    workbook.map((s) => s.sheet),
     ['Registrations', 'Attendees'],
   );
-  const ws = workbook.worksheets[0];
-  const col = (header) => ws.getRow(1).values.indexOf(header);
-  assert.equal(ws.getCell(2, col('Mobile')).value, '+919876543210');
-  assert.equal(ws.getCell(2, col('UTR / receipt reference')).value, '000123');
-  assert.equal(ws.getCell(2, col('Name')).value, '=HYPERLINK("bad")');
-  assert.equal(ws.getCell(2, col('Name')).type, ExcelJS.ValueType.String);
-  assert.equal(ws.getCell(2, col('Total (INR)')).value, 29500);
-  assert.equal(ws.getCell(2, col('Discount (%)')).value, 0.5);
-  assert.equal(ws.getCell(2, col('Created (IST)')).value.toISOString(), '2026-10-26T05:30:00.000Z');
-  assert.equal(ws.views[0].ySplit, 1);
+  const rows = workbook[0].data,
+    col = (header) => rows[0].indexOf(header),
+    cell = (header) => rows[1][col(header)];
+  assert.equal(cell('Mobile'), '+919876543210');
+  assert.equal(cell('UTR / receipt reference'), '000123');
+  assert.equal(cell('Name'), '=HYPERLINK("bad")');
+  assert.equal(typeof cell('Name'), 'string');
+  assert.equal(cell('Total (INR)'), 29500);
+  assert.equal(cell('Discount (%)'), 0.5);
+  assert.equal(cell('Created (IST)').toISOString(), '2026-10-26T05:30:00.000Z');
+  const xml = Buffer.from(unzipSync(buffer)['xl/worksheets/sheet1.xml']).toString();
+  assert.match(xml, /<pane[^>]*ySplit="1"/);
+  const column = String.fromCharCode(65 + col('Name'));
+  assert.match(xml, new RegExp(`<c[^>]*r="${column}2"[^>]*t="(?:s|inlineStr)"`));
 });
 test('awards export retains unpaid applications and parses selected categories', async () => {
   const buffer = await registrationWorkbook('awards', {
@@ -53,11 +57,10 @@ test('awards export retains unpaid applications and parses selected categories',
     ],
     orders: [],
   });
-  const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(buffer);
-  const ws = workbook.getWorksheet('Awards applications');
-  const col = (header) => ws.getRow(1).values.indexOf(header);
-  assert.equal(ws.getCell(2, col('Selected categories')).value, 'Marketing; Digital');
-  assert.equal(ws.getCell(2, col('Total (INR)')).value, null);
-  assert.equal(workbook.getWorksheet('Awards payments').rowCount, 1);
+  const workbook = await readExcelFile(buffer),
+    rows = workbook.find((s) => s.sheet === 'Awards applications').data,
+    col = (header) => rows[0].indexOf(header);
+  assert.equal(rows[1][col('Selected categories')], 'Marketing; Digital');
+  assert.equal(rows[1][col('Total (INR)')], null);
+  assert.equal(workbook.find((s) => s.sheet === 'Awards payments').data.length, 1);
 });

@@ -19,51 +19,64 @@ export function paymentStatusLabel(status) {
 export function usePaymentStatusFilter(kind, section, sourceRows) {
   const [status, setStatus] = useState('');
   const [registrationType, setRegistrationType] = useState('');
+  const [search, setSearch] = useState('');
+  const query = kind === 'registrations' ? search.trim() : '';
+  const filtered = Boolean(status || registrationType || query);
   const [result, setResult] = useState(null);
 
   useEffect(() => {
-    if ((!status && !registrationType) || section !== kind) return;
+    if (!filtered || section !== kind) return;
     let active = true;
-    api(
-      `/admin/${kind}?${new URLSearchParams({ ...(status ? { payment_status: status } : {}), ...(registrationType ? { registration_type: registrationType } : {}) })}`,
-    )
-      .then((data) => {
-        if (active)
-          setResult({
-            status,
-            registrationType,
-            sourceRows,
-            rows: kind === 'awards' ? data.applications : data,
+    const timer = setTimeout(
+      () => {
+        api(
+          `/admin/${kind}?${new URLSearchParams({ ...(status ? { payment_status: status } : {}), ...(registrationType ? { registration_type: registrationType } : {}), ...(query ? { q: query } : {}) })}`,
+        )
+          .then((data) => {
+            if (active)
+              setResult({
+                status,
+                registrationType,
+                query,
+                sourceRows,
+                rows: kind === 'awards' ? data.applications : data,
+              });
+          })
+          .catch((error) => {
+            if (active) setResult({ status, registrationType, query, sourceRows, error: error.message });
           });
-      })
-      .catch((error) => {
-        if (active) setResult({ status, registrationType, sourceRows, error: error.message });
-      });
+      },
+      query ? 250 : 0,
+    );
     return () => {
       active = false;
+      clearTimeout(timer);
     };
-  }, [kind, section, status, registrationType, sourceRows]);
+  }, [kind, section, status, registrationType, query, sourceRows, filtered]);
 
   const current =
     result?.status === status &&
     result.registrationType === registrationType &&
+    result.query === query &&
     result.sourceRows === sourceRows
       ? result
       : null;
   return {
     status,
     setStatus,
+    search,
+    setSearch,
     registrationType,
     setRegistrationType,
-    rows: status || registrationType ? current?.rows || [] : sourceRows,
-    loading: Boolean((status || registrationType) && !current),
+    rows: filtered ? current?.rows || [] : sourceRows,
+    loading: Boolean(filtered && !current),
     error: current?.error,
   };
 }
 
 export default function PaymentStatusFilter({ kind, filter }) {
   return (
-    <div>
+    <div className="admin-registration-filters">
       {kind === 'registrations' && (
         <label>
           Registration type
@@ -98,11 +111,24 @@ export default function PaymentStatusFilter({ kind, filter }) {
           ))}
         </select>
       </label>
+      {kind === 'registrations' && (
+        <label className="admin-registration-search">
+          Search registrations
+          <input
+            type="search"
+            value={filter.search}
+            onChange={(e) => filter.setSearch(e.target.value)}
+            placeholder="Name, company, email, phone or pass ID"
+            maxLength={120}
+          />
+        </label>
+      )}
       {filter.loading && <p role="status">Loading matching records…</p>}
       {filter.error && <p role="alert">{filter.error}</p>}
-      {filter.status && !filter.loading && !filter.error && !filter.rows.length && (
-        <p>No records match this payment status.</p>
-      )}
+      {(filter.status || filter.registrationType || filter.search?.trim()) &&
+        !filter.loading &&
+        !filter.error &&
+        !filter.rows.length && <p>No records match your search and filters.</p>}
     </div>
   );
 }

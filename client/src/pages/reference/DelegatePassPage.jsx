@@ -7,7 +7,10 @@ function DelegatePass({ path }) {
   const [state, setState] = useState({ loading: true });
   useEffect(() => {
     api(`/public/passes/${encodeURIComponent(token || '')}`)
-      .then((pass) => setState({ pass }))
+      .then((pass) => {
+        if (pass.operations_pass_url) window.location.replace(pass.operations_pass_url);
+        else setState({ pass });
+      })
       .catch((error) => setState({ error: error.message }));
   }, [token]);
   return (

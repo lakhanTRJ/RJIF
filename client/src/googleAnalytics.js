@@ -3,7 +3,7 @@ const hosts = ['retailjewellerindiaforum.com', 'www.retailjewellerindiaforum.com
 export function canTrackAnalyticsPage(url) {
   if (!hosts.includes(url.hostname)) return false;
   if (
-    /^\/(?:admin|provider|checkout|cart|registration|my-account|delegate-pass|service-provider)(?:\/|$)/.test(
+    /^\/(?:admin|provider|provider-profile|relationship-manager|operations|gate|event-pass|meeting-feedback|activate-account|checkout|cart|registration|my-account|delegate-pass|service-provider)(?:\/|$)/.test(
       url.pathname,
     )
   )

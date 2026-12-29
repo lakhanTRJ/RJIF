@@ -1,3 +1,10 @@
+const ProviderProfileForm = lazy(() => import('./pages/ProviderProfileForm.jsx'));
+const DelegateFeedback = lazy(() => import('./pages/DelegateFeedback.jsx'));
+const OperationsAccount = lazy(() => import('./pages/OperationsAccount.jsx'));
+const OperationsProviderPortal = lazy(() => import('./pages/OperationsProviderPortal.jsx'));
+const EventPass = lazy(() => import('./pages/EventPass.jsx'));
+const GatePortal = lazy(() => import('./pages/GatePortal.jsx'));
+const RelationshipManagerPortal = lazy(() => import('./pages/RelationshipManagerPortal.jsx'));
 import { lazy, Suspense } from 'react';
 const ProviderPortal = lazy(() => import('./pages/ProviderPortal.jsx'));
 import ForumVisibility from './components/ForumVisibility.jsx';
@@ -21,6 +28,8 @@ export default function App() {
         }
       >
         <Routes>
+          <Route path="/provider-profile/*" element={<ProviderProfileForm />} />
+          <Route path="/provider/operations/*" element={<OperationsProviderPortal />} />
           <Route
             path="/provider/*"
             element={
@@ -29,6 +38,16 @@ export default function App() {
               </Suspense>
             }
           />
+          <Route path="/meeting-feedback/*" element={<DelegateFeedback />} />
+          <Route path="/activate-account/*" element={<OperationsAccount />} />
+          <Route path="/event-pass/*" element={<EventPass />} />
+          <Route path="/gate/login" element={<AdminLogin title="Gate staff login" />} />
+          <Route
+            path="/relationship-manager/login"
+            element={<AdminLogin title="Relationship manager login" />}
+          />
+          <Route path="/gate/*" element={<GatePortal />} />
+          <Route path="/relationship-manager/*" element={<RelationshipManagerPortal />} />
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/admin" element={<Navigate to="/admin/home" replace />} />
           <Route path="/admin/*" element={<AdminPanel />} />
