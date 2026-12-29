@@ -1,3 +1,4 @@
+import { mountRegistrationCoordinators } from '../registrationCoordinators.js';
 import { mountRegistrationNames } from '../registrationNames.js';
 import { mountProviderAccountAdmin } from '../providerLeads.js';
 import { optionalProductLimit, requirePositiveAwardFee } from '../productLimits.js';
@@ -1239,7 +1240,7 @@ adminRouter.get('/registrations', requireAdmin, async (req, res, next) => {
       ? [pattern, pattern, pattern, pattern, pattern, search, pattern, pattern, pattern, pattern, pattern]
       : [];
     const rows = await query(
-      `SELECT o.id,o.public_id,o.product_id,o.complimentary_approval,o.quantity,o.customer_name,o.company,o.email,o.phone,o.gstin,o.billing_address,o.total_paise,o.status,o.created_at,o.payment_method,o.payment_reference,o.payment_notes,o.paid_at,p.name AS product_name,p.forum,COUNT(DISTINCT oa.id) AS attendee_count,COUNT(DISTINCT dp.id) AS pass_count FROM commerce_orders o JOIN commerce_products p ON p.id=o.product_id LEFT JOIN order_attendees oa ON oa.order_id=o.id LEFT JOIN digital_passes dp ON dp.order_id=o.id WHERE o.archived_at IS NULL ${status ? 'AND o.status=?' : ''} ${typeSql} ${searchSql} GROUP BY o.id ORDER BY o.created_at DESC LIMIT 200`,
+      `SELECT o.id,o.public_id,o.product_id,o.complimentary_approval,o.quantity,o.customer_name,o.company,o.email,o.phone,o.gstin,o.billing_address,o.total_paise,o.status,o.created_at,o.payment_method,o.payment_reference,o.payment_notes,o.paid_at,p.name AS product_name,p.forum,p.kind AS product_kind,rc.coordinator_id,co.name AS coordinator_name,COUNT(DISTINCT oa.id) AS attendee_count,COUNT(DISTINCT dp.id) AS pass_count FROM commerce_orders o JOIN commerce_products p ON p.id=o.product_id LEFT JOIN registration_coordination rc ON rc.order_id=o.id LEFT JOIN registration_coordinators co ON co.id=rc.coordinator_id LEFT JOIN order_attendees oa ON oa.order_id=o.id LEFT JOIN digital_passes dp ON dp.order_id=o.id WHERE o.archived_at IS NULL ${status ? 'AND o.status=?' : ''} ${typeSql} ${searchSql} GROUP BY o.id,rc.coordinator_id,co.name ORDER BY o.created_at DESC LIMIT 200`,
       [...(status ? [status] : []), ...searchValues],
     );
     res.json(rows);
@@ -1984,3 +1985,6 @@ adminRouter.put('/articles/:id', requireAdmin, requireCsrf, async (req, res, nex
 mountProviderAccountAdmin(adminRouter, requireAdministrator, requireCsrf);
 
 mountRegistrationNames(adminRouter, requireAdministrator, requireCsrf);
+
+
+mountRegistrationCoordinators(adminRouter, requireAdministrator, requireCsrf);

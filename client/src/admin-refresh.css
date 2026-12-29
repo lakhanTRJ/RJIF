@@ -858,3 +858,16 @@
     flex-basis: 100%;
   }
 }
+
+.registration-coordinator-cell {
+  min-width: 190px;
+  max-width: 260px;
+}
+.registration-coordinator-cell > select {
+  width: 100%;
+}
+.registration-coordinator-cell > small {
+  display: block;
+  margin-top: 4px;
+  white-space: normal;
+}

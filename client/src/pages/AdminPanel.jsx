@@ -1,3 +1,4 @@
+import RegistrationCoordinator from '../components/admin/RegistrationCoordinator.jsx';
 import RegistrationDelegateNames from '../components/admin/RegistrationDelegateNames.jsx';
 const EventOperations = lazy(() => import('../components/admin/EventOperations.jsx'));
 import { numberInputValue } from '../inputValues.js';
@@ -314,7 +315,29 @@ export default function AdminPanel() {
     [media, setMedia] = useState([]),
     [submissions, setSubmissions] = useState([]);
   const [registrations, setRegistrations] = useState([]);
+  const [coordinators, setCoordinators] = useState([]);
+  const [coordinatorsReady, setCoordinatorsReady] = useState(false);
+  const [coordinatorsError, setCoordinatorsError] = useState('');
   const [registrationNameRevision, setRegistrationNameRevision] = useState(0);
+  useEffect(() => {
+    if (section !== 'registrations' || role !== 'administrator') return;
+    let active = true;
+    setCoordinatorsReady(false);
+    setCoordinatorsError('');
+    api('/admin/registration-coordinators')
+      .then((rows) => {
+        if (active) {
+          setCoordinators(rows);
+          setCoordinatorsReady(true);
+        }
+      })
+      .catch((error) => {
+        if (active) setCoordinatorsError(error.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [section, role]);
   const [speakerYearFilter, setSpeakerYearFilter] = useState('');
   const [eventOperationsEnabled, setEventOperationsEnabled] = useState(false);
   useEffect(() => setSpeakerYearFilter(''), [forum]);
@@ -469,6 +492,9 @@ export default function AdminPanel() {
                 </AwardsEditorPopup>
               )}
               <PaymentStatusFilter kind="registrations" filter={registrationFilter} />
+              {coordinatorsError && (
+                <p role="alert">Could not load coordinators: {coordinatorsError}. Reload to try again.</p>
+              )}
               <div className="table-wrap">
                 <table>
                   <thead>
@@ -479,6 +505,7 @@ export default function AdminPanel() {
                       <th>Amount</th>
                       <th>Status</th>
                       <th>Details</th>
+                      <th>Coordinated by</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -635,6 +662,37 @@ export default function AdminPanel() {
                               )
                             )}
                           </DetailsPopup>
+                        </td>
+                        <td>
+                          {role === 'administrator' && row.product_kind === 'delegate_pass' ? (
+                            <RegistrationCoordinator
+                              row={row}
+                              people={coordinators}
+                              ready={coordinatorsReady}
+                              onCreated={(person) =>
+                                setCoordinators((previous) =>
+                                  [...previous.filter((p) => p.id !== person.id), person].sort((a, b) =>
+                                    a.name.localeCompare(b.name),
+                                  ),
+                                )
+                              }
+                              onAssigned={(patch) =>
+                                setRegistrations((previous) =>
+                                  previous.map((registration) =>
+                                    registration.id === row.id
+                                      ? {
+                                          ...registration,
+                                          coordinator_id: patch.coordinator_id,
+                                          coordinator_name: patch.coordinator_name,
+                                        }
+                                      : registration,
+                                  ),
+                                )
+                              }
+                            />
+                          ) : (
+                            row.coordinator_name || '—'
+                          )}
                         </td>
                       </tr>
                     ))}
