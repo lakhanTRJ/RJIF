@@ -71,22 +71,29 @@ export default function EventOperations() {
     };
   }, []);
   useEffect(() => {
-    let active = true;
-    const timer = setTimeout(() => {
-      if (!edition || tab !== 'delegates') return;
-      api(
-        `/ops/admin/editions/${edition}/participants?q=${encodeURIComponent(search)}&page=${page}&category=${category}&approval=${approval}`,
-      )
-        .then((rows) => {
-          if (active) setDirectory(rows);
-        })
-        .catch((e) => {
-          if (active) setError(e.message);
-        });
-    }, 200);
+    if (!edition || tab !== 'delegates') return;
+    let active = true,
+      fetching = false;
+    async function refreshDirectory() {
+      if (fetching) return;
+      fetching = true;
+      try {
+        const rows = await api(
+          `/ops/admin/editions/${edition}/participants?q=${encodeURIComponent(search)}&page=${page}&category=${category}&approval=${approval}`,
+        );
+        if (active) setDirectory(rows);
+      } catch (error) {
+        if (active) setError(error.message);
+      } finally {
+        fetching = false;
+      }
+    }
+    const timer = setTimeout(refreshDirectory, 200),
+      poll = setInterval(refreshDirectory, 15000);
     return () => {
       active = false;
       clearTimeout(timer);
+      clearInterval(poll);
     };
   }, [edition, search, page, tab, category, approval]);
   useEffect(() => {
@@ -145,8 +152,15 @@ export default function EventOperations() {
             <span>{current.venue}</span>
             <span>{current.timezone}</span>
             <span className={`ops-status ops-status-${current.status}`}>{current.status}</span>
-            {!current.ops_enabled && <span>Activation pending</span>}
+            {!current.ops_enabled && <span>Gate / meeting activation pending</span>}
           </div>
+          {tab === 'delegates' && (
+            <p>
+              Paid registrations and approved complimentary registrations with issued passes sync
+              automatically to a matching draft or active edition. This list refreshes every 15 seconds. Gate
+              and meeting activation is managed separately.
+            </p>
+          )}
           <nav className="ops-section-nav" aria-label="Event management sections">
             {[
               ['overview', 'Overview'],

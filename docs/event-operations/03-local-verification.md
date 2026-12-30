@@ -35,3 +35,6 @@ Final release verification repeated after the provider profile-link fixes: lint,
 
 
 Coordinator-only release verification: the isolated coordinator branch passed 106 tests in total (102 passed, 4 explicitly skipped legacy opt-ins), lint, production build and production dependency audit (zero reported vulnerabilities). Shell syntax for the coordinator migration helper passed. ProviderAccounts.jsx, OperationsProviders.jsx and operations/notifications.js match the existing 4c50985 baseline exactly; providerLoginEmail.js and the new login-email buttons are absent from this release. Production migration rehearsal is performed by the AWS helper before stopping RJIF.
+
+
+Draft delegate sync verification: 107 tests total, 103 passed, 4 explicitly skipped legacy opt-ins. Lint and production build passed. The dedicated integration test verifies the pass-issuance hook while draft, approved complimentary/offline delegates, blocked pending/unpaid eligibility, archived/cancelled sources, preserved admin holds and QR credentials, duplicate-draft ambiguity, active-owner preference, closed-edition exclusion, and background traversal past more than 50 unreconcilable source orders. The administrative directory polls every 15 seconds. This fix adds no migrations and retains the existing provider email implementation.
