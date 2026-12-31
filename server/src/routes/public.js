@@ -787,17 +787,23 @@ publicRouter.post('/orders/:token/attendees', checkoutLimiter, async (req, res, 
 async function validateMappedOperationsPass(pass, token) {
   if (!config.eventOperationsEnabled) return false;
   const { operationsQuery, withOperationsConnection } = await import('../operations/db.js');
-  const [linked] = await operationsQuery('SELECT e.id FROM ops_passes ps JOIN ops_event_editions e ON e.id=ps.event_id WHERE ps.legacy_pass_id=? AND BINARY ps.credential_hash=BINARY ? AND e.ops_enabled=1 LIMIT 1', [pass.id, sha256(token)]);
+  const [linked] = await operationsQuery(
+    'SELECT e.id FROM ops_passes ps JOIN ops_event_editions e ON e.id=ps.event_id WHERE ps.legacy_pass_id=? AND BINARY ps.credential_hash=BINARY ? AND e.ops_enabled=1 LIMIT 1',
+    [pass.id, sha256(token)],
+  );
   if (!linked) return false;
   const { resolvePass } = await import('../operations/passes.js');
   await withOperationsConnection((db) => resolvePass(db, linked.id, token));
   return true;
 }
 publicRouter.get('/passes/:token', async (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
   try {
     const pass = await getPassByToken(req.params.token);
     if (!pass) return res.status(404).json({ error: 'Pass not found' });
-    const operationsPassUrl = await validateMappedOperationsPass(pass, req.params.token) ? `/event-pass/#token=${encodeURIComponent(req.params.token)}` : undefined;
+    const operationsPassUrl = (await validateMappedOperationsPass(pass, req.params.token))
+      ? `/event-pass/#token=${encodeURIComponent(req.params.token)}`
+      : undefined;
     res.json({ ...pass, token: req.params.token, operations_pass_url: operationsPassUrl });
   } catch (error) {
     if (error.status) return res.status(error.status).json({ error: error.message });
@@ -816,11 +822,14 @@ publicRouter.get('/passes/:token/qr.svg', async (req, res, next) => {
   }
 });
 publicRouter.get('/passes/:token/pdf', async (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
   try {
     const pass = await getPassByToken(req.params.token);
     if (!pass) return res.status(404).send('Pass not found');
     const mapped = await validateMappedOperationsPass(pass, req.params.token);
-    const pdf = mapped ? await (await import('../operations/passRoutes.js')).renderOperationsPassPdf(req.params.token) : await passPdf(pass);
+    const pdf = mapped
+      ? await (await import('../operations/passRoutes.js')).renderOperationsPassPdf(req.params.token)
+      : await passPdf(pass);
     res
       .set({
         'Content-Type': 'application/pdf',

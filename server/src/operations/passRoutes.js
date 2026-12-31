@@ -1,3 +1,4 @@
+import { participantPassLabel } from '../passLabels.js';
 import { drawPassText } from '../passPdfLayout.js';
 import { brandingLogoUrl, logoBuffer } from './branding.js';
 import { photoForPdf } from './photos.js';
@@ -29,6 +30,7 @@ async function publicPass(token) {
     );
     if (!record) fail(404, 'Pass not found.');
     const { pass, participant } = await resolvePass(db, record.event_id, token);
+    participant.pass_label = await participantPassLabel(db, participant);
     const [[edition]] = await db.execute(
       'SELECT id,forum,name,edition_key,starts_at,ends_at,timezone,venue,branding FROM ops_event_editions WHERE id=?',
       [record.event_id],
@@ -85,15 +87,15 @@ export async function renderOperationsPassPdf(token) {
       { x: 30, y: name.bottom + 6, width: 360, fontSize: 11, minFontSize: 8.5, maxHeight: 28, color: '#222' },
     );
     const categoryTop = company.bottom + 8;
-    doc
-      .fillColor('#c91622')
-      .fontSize(10)
-      .text(
-        participant.category === 'delegate' ? 'DELEGATE' : 'SERVICE PROVIDER REPRESENTATIVE',
-        30,
-        categoryTop,
-        { width: 360, align: 'center' },
-      );
+    drawPassText(doc, participant.pass_label.toUpperCase(), {
+      x: 30,
+      y: categoryTop,
+      width: 360,
+      fontSize: 10,
+      minFontSize: 7,
+      maxHeight: 18,
+      color: '#c91622',
+    });
     const footer = doc.page.height - 65;
     const qrTop = categoryTop + 22;
     const qrSize = Math.min(180, footer - 36 - qrTop);
@@ -138,6 +140,7 @@ for (const mode of ['view', 'photo', 'pdf'])
         company: participant.company,
         designation: participant.designation,
         category: participant.category,
+        pass_label: participant.pass_label,
         has_photo: Boolean(photo),
         edition: { ...edition, logo_url: brandingLogoUrl(edition) },
       };

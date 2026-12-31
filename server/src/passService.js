@@ -121,9 +121,9 @@ export async function getPassByToken(rawToken) {
     number = verifyPassToken(token);
   if (!number) return null;
   const rows = await query(
-    `SELECT dp.*,oa.full_name,oa.email,oa.phone,o.company,o.public_id,p.name AS product_name,p.forum,fs.event_date,fs.event_location
+    `SELECT dp.*,oa.full_name,oa.email,oa.phone,COALESCE(pl.label,'Delegate') AS pass_label,o.company,o.public_id,p.name AS product_name,p.forum,fs.event_date,fs.event_location
     FROM digital_passes dp JOIN commerce_orders o ON o.id=dp.order_id JOIN commerce_products p ON p.id=o.product_id
-    LEFT JOIN order_attendees oa ON oa.id=dp.attendee_id LEFT JOIN forum_settings fs ON fs.forum=p.forum
+    LEFT JOIN order_attendees oa ON oa.id=dp.attendee_id LEFT JOIN participant_pass_labels pl ON pl.legacy_attendee_id=oa.id LEFT JOIN forum_settings fs ON fs.forum=p.forum
     WHERE dp.pass_number=? AND dp.qr_token_hash=? LIMIT 1`,
     [number, sha256(token)],
   );
@@ -175,10 +175,15 @@ export function renderDelegatePassPdf(pass, qr) {
         .lineWidth(2)
         .stroke('#c91622');
     }
-    doc
-      .fillColor('#171717')
-      .fontSize(12)
-      .text('DELEGATE PASS', 40, 150, { align: 'center', characterSpacing: 2 });
+    drawPassText(doc, `${pass.pass_label || 'Delegate'} PASS`.toUpperCase(), {
+      x: 40,
+      y: 150,
+      width: doc.page.width - 80,
+      fontSize: 12,
+      minFontSize: 7,
+      maxHeight: 20,
+      characterSpacing: 2,
+    });
     const width = doc.page.width - 80;
     const name = drawPassText(doc, pass.full_name || 'Delegate', {
       x: 40,
@@ -228,21 +233,24 @@ export function renderDelegatePassPdf(pass, qr) {
   });
 }
 
-export async function emailOrderPasses(orderId) {
-  if (!config.smtp.host || !config.smtp.from) return { sent: false, reason: 'SMTP is not configured' };
+export async function emailOrderPasses(orderId, { sendMail } = {}) {
+  if (!sendMail && (!config.smtp.host || !config.smtp.from))
+    return { sent: false, reason: 'SMTP is not configured' };
   const orders = await query('SELECT * FROM commerce_orders WHERE id=? LIMIT 1', [orderId]);
   if (!orders[0]) return { sent: false, reason: 'Order not found' };
   const passes = await query(
-    `SELECT dp.pass_number,oa.full_name,oa.email,oa.phone,o.company,p.name AS product_name,p.forum,fs.event_date,fs.event_location FROM digital_passes dp JOIN commerce_orders o ON o.id=dp.order_id JOIN commerce_products p ON p.id=o.product_id LEFT JOIN order_attendees oa ON oa.id=dp.attendee_id LEFT JOIN forum_settings fs ON fs.forum=p.forum WHERE dp.order_id=?`,
+    `SELECT dp.pass_number,oa.full_name,oa.email,oa.phone,COALESCE(pl.label,'Delegate') AS pass_label,o.company,p.name AS product_name,p.forum,fs.event_date,fs.event_location FROM digital_passes dp JOIN commerce_orders o ON o.id=dp.order_id JOIN commerce_products p ON p.id=o.product_id LEFT JOIN order_attendees oa ON oa.id=dp.attendee_id LEFT JOIN participant_pass_labels pl ON pl.legacy_attendee_id=oa.id LEFT JOIN forum_settings fs ON fs.forum=p.forum WHERE dp.order_id=?`,
     [orderId],
   );
   if (!passes.length) return { sent: false, reason: 'Attendee details are still required' };
-  const transport = nodemailer.createTransport({
-    host: config.smtp.host,
-    port: config.smtp.port,
-    secure: config.smtp.secure,
-    auth: config.smtp.user ? { user: config.smtp.user, pass: config.smtp.password } : undefined,
-  });
+  const transport = sendMail
+    ? null
+    : nodemailer.createTransport({
+        host: config.smtp.host,
+        port: config.smtp.port,
+        secure: config.smtp.secure,
+        auth: config.smtp.user ? { user: config.smtp.user, pass: config.smtp.password } : undefined,
+      });
   const attachments = [];
   for (const pass of passes)
     attachments.push({ filename: `${pass.pass_number}.pdf`, content: await passPdf(pass) });
@@ -257,13 +265,15 @@ export async function emailOrderPasses(orderId) {
         `<li><a href="${publicPassUrl(passToken(p.pass_number))}">${escape(p.full_name || p.pass_number)}</a></li>`,
     )
     .join('');
-  await transport.sendMail({
+  const message = {
     from: config.smtp.from,
     to: orders[0].email,
-    subject: 'Your Retail Jeweller Forum delegate pass',
+    subject: 'Your Retail Jeweller Forum event pass',
     html: `<p>Your registration is confirmed.</p><p>Open or download each pass below. Please present its QR code at entry.</p><ul>${links}</ul>`,
     attachments,
-  });
+  };
+  if (sendMail) await sendMail(message);
+  else await transport.sendMail(message);
   return { sent: true };
 }
 

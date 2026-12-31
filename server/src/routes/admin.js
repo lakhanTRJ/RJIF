@@ -1,3 +1,4 @@
+import { mountLegacyPassLabelAdmin } from '../passLabelAdmin.js';
 import { mountRegistrationCoordinators } from '../registrationCoordinators.js';
 import { mountRegistrationNames } from '../registrationNames.js';
 import { mountProviderAccountAdmin } from '../providerLeads.js';
@@ -1186,14 +1187,19 @@ adminRouter.get('/exports/:kind.xlsx', requireAdministrator, async (req, res, ne
     const kind = req.params.kind;
     if (!['registrations', 'awards'].includes(kind))
       return res.status(404).json({ error: 'Export not found' });
+    const coordinatorSelect = kind === 'registrations' ? ',co.name AS coordinator_name' : '';
+    const coordinatorJoin =
+      kind === 'registrations'
+        ? 'LEFT JOIN registration_coordination rc ON rc.order_id=o.id LEFT JOIN registration_coordinators co ON co.id=rc.coordinator_id'
+        : '';
     const orders = await query(
-      `SELECT o.*,p.name AS product_name,p.forum,aa.public_id AS application_reference FROM commerce_orders o JOIN commerce_products p ON p.id=o.product_id LEFT JOIN award_applications aa ON aa.id=o.award_application_id WHERE p.kind=? ORDER BY o.id DESC`,
+      `SELECT o.*,p.name AS product_name,p.forum,aa.public_id AS application_reference${coordinatorSelect} FROM commerce_orders o JOIN commerce_products p ON p.id=o.product_id LEFT JOIN award_applications aa ON aa.id=o.award_application_id ${coordinatorJoin} WHERE p.kind=? ORDER BY o.id DESC`,
       [kind === 'awards' ? 'award_fee' : 'delegate_pass'],
     );
     const data = { orders };
     if (kind === 'registrations')
       data.attendees = await query(
-        "SELECT o.public_id AS order_reference,p.forum,p.name AS product_name,oa.attendee_number,oa.full_name,oa.email,oa.phone,o.status AS order_status,dp.status AS pass_status,dp.checked_in_at FROM order_attendees oa JOIN commerce_orders o ON o.id=oa.order_id JOIN commerce_products p ON p.id=o.product_id LEFT JOIN digital_passes dp ON dp.attendee_id=oa.id WHERE p.kind='delegate_pass' ORDER BY o.id DESC,oa.attendee_number",
+        "SELECT o.public_id AS order_reference,p.forum,p.name AS product_name,oa.attendee_number,oa.full_name,oa.email,oa.phone,co.name AS coordinator_name,o.status AS order_status,dp.status AS pass_status,dp.checked_in_at FROM order_attendees oa JOIN commerce_orders o ON o.id=oa.order_id JOIN commerce_products p ON p.id=o.product_id LEFT JOIN registration_coordination rc ON rc.order_id=o.id LEFT JOIN registration_coordinators co ON co.id=rc.coordinator_id LEFT JOIN digital_passes dp ON dp.attendee_id=oa.id WHERE p.kind='delegate_pass' ORDER BY o.id DESC,oa.attendee_number",
       );
     else
       data.applications = await query(
@@ -1986,5 +1992,6 @@ mountProviderAccountAdmin(adminRouter, requireAdministrator, requireCsrf);
 
 mountRegistrationNames(adminRouter, requireAdministrator, requireCsrf);
 
-
 mountRegistrationCoordinators(adminRouter, requireAdministrator, requireCsrf);
+
+mountLegacyPassLabelAdmin(adminRouter, requireAdministrator, requireCsrf);

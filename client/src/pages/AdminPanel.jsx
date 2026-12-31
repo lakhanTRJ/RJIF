@@ -1,3 +1,4 @@
+import RegistrationPassLabels from '../components/admin/RegistrationPassLabels.jsx';
 import RegistrationCoordinator from '../components/admin/RegistrationCoordinator.jsx';
 import RegistrationDelegateNames from '../components/admin/RegistrationDelegateNames.jsx';
 const EventOperations = lazy(() => import('../components/admin/EventOperations.jsx'));
@@ -567,6 +568,12 @@ export default function AdminPanel() {
 
                             {role === 'administrator' && (
                               <RegistrationDelegateNames
+                                orderId={row.id}
+                                onSaved={() => setRegistrationNameRevision((n) => n + 1)}
+                              />
+                            )}
+                            {role === 'administrator' && row.product_kind === 'delegate_pass' && (
+                              <RegistrationPassLabels
                                 orderId={row.id}
                                 onSaved={() => setRegistrationNameRevision((n) => n + 1)}
                               />

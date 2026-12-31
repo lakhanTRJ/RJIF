@@ -103,7 +103,12 @@ function sheet(workbook, name, columns, rows) {
 export async function registrationWorkbook(kind, data) {
   const workbook = [];
   if (kind === 'registrations') {
-    sheet(workbook, 'Registrations', common, data.orders);
+    sheet(
+      workbook,
+      'Registrations',
+      [...common.slice(0, 4), ['Coordinated by', 'coordinator_name', 26], ...common.slice(4)],
+      data.orders,
+    );
     sheet(
       workbook,
       'Attendees',
@@ -111,6 +116,7 @@ export async function registrationWorkbook(kind, data) {
         ['Order reference', 'order_reference', 40],
         ['Forum', 'forum', 14],
         ['Product', 'product_name', 32],
+        ['Coordinated by', 'coordinator_name', 26],
         ['Attendee number', 'attendee_number', 19, Number],
         ['Attendee name', 'full_name', 28],
         ['Email', 'email', 34],

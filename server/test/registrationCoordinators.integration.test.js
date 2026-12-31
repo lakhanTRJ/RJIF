@@ -1,3 +1,4 @@
+import readExcelFile from 'read-excel-file/node';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -8,6 +9,12 @@ import { createApp } from '../src/app.js';
 import { pool, query } from '../src/db.js';
 import { operationsPool } from '../src/operations/db.js';
 const uuid = () => crypto.randomUUID();
+const binary = (res, done) => {
+  const chunks = [];
+  res.on('data', (chunk) => chunks.push(chunk));
+  res.on('end', () => done(null, Buffer.concat(chunks)));
+};
+
 test(
   'registration coordinators can be created, assigned, changed and cleared with admin-only access, persistence and audit while preserving payments and passes',
   { skip: process.env.RJIF_OPERATIONS_INTEGRATION !== '1' },
@@ -80,10 +87,36 @@ test(
       const row = list.body.find((r) => r.id === orderId);
       assert.equal(row.coordinator_id, people[0]);
       assert.equal(row.coordinator_name, name);
+      async function exportedCoordinator() {
+        const response = await admin.get('/api/admin/exports/registrations.xlsx').buffer(true).parse(binary);
+        assert.equal(response.status, 200);
+        const sheets = await readExcelFile(response.body);
+        for (const sheet of sheets) {
+          const headers = sheet.data[0],
+            reference = headers.indexOf('Order reference'),
+            coordinator = headers.indexOf('Coordinated by');
+          assert.ok(coordinator >= 0);
+          const exported = sheet.data.find(
+            (item, index) => index > 0 && item[reference] === originalOrder.public_id,
+          );
+          assert.ok(exported);
+          const expected =
+            (
+              await query(
+                'SELECT c.name FROM registration_coordination r JOIN registration_coordinators c ON c.id=r.coordinator_id WHERE r.order_id=?',
+                [orderId],
+              )
+            )[0]?.name || null;
+          assert.equal(exported[coordinator] ?? null, expected);
+        }
+      }
+      await exportedCoordinator();
+
       const other = await create({ name: `Another coordinator ${suffix}` });
       assert.equal(other.status, 201);
       people.push(other.body.person.id);
       assert.equal((await assign(people[1])).status, 200);
+      await exportedCoordinator();
       assert.equal(
         (await query('SELECT coordinator_id FROM registration_coordination WHERE order_id=?', [orderId]))[0]
           .coordinator_id,
@@ -97,6 +130,7 @@ test(
         people[1],
       );
       assert.equal((await assign(null)).status, 200);
+      await exportedCoordinator();
       assert.equal(
         (await query('SELECT * FROM registration_coordination WHERE order_id=?', [orderId])).length,
         0,

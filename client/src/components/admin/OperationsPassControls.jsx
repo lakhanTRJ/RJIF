@@ -1,3 +1,4 @@
+import PassLabelEditor from './PassLabelEditor.jsx';
 import { useEffect, useState } from 'react';
 import { api } from '../../api.js';
 export default function OperationsPassControls({ participant, onUpdated }) {
@@ -22,6 +23,7 @@ export default function OperationsPassControls({ participant, onUpdated }) {
   return (
     <section>
       <h3>Registration approval &amp; QR pass</h3>
+      <PassLabelEditor key={participant.id} endpoint={`${base}/pass-label`} />
       <p>
         Profile status: {participant.approval_status}. Existing payment confirmation is checked separately.
       </p>

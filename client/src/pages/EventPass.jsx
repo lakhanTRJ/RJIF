@@ -45,7 +45,9 @@ export default function EventPass() {
             <h2>{pass.full_name}</h2>
             <p>{pass.company}</p>
             <p>{pass.designation}</p>
-            <strong>{pass.category === 'delegate' ? 'DELEGATE' : 'SERVICE PROVIDER REPRESENTATIVE'}</strong>
+            <strong>
+              {(pass.pass_label || (pass.category === 'delegate' ? 'Delegate' : 'Exhibitor')).toUpperCase()}
+            </strong>
             <img className="ops-pass-qr" src={pass.qr} alt="Your secure event QR code" />
             <p>{pass.pass_number}</p>
             <footer>

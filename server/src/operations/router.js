@@ -1,3 +1,4 @@
+import { mountOperationsPassLabelAdmin } from '../passLabelAdmin.js';
 import { mountProviderProfileLinks } from './providerProfileLinks.js';
 import { mountCutover } from './legacy.js';
 import { mountFeedback } from './feedback.js';
@@ -153,3 +154,5 @@ mountStaffPhotos(operationsRouter);
 mountCutover(operationsRouter);
 
 mountProviderProfileLinks(operationsRouter, operationsPublicRouter);
+
+mountOperationsPassLabelAdmin(operationsRouter);

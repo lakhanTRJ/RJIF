@@ -2,13 +2,13 @@
 export function drawPassText(
   doc,
   value,
-  { x, y, width, fontSize, minFontSize = 10, maxHeight, color = '#171717' },
+  { x, y, width, fontSize, minFontSize = 10, maxHeight, color = '#171717', characterSpacing = 0 },
 ) {
   const text = String(value || '')
     .replace(/\s+/g, ' ')
     .trim();
   let size = fontSize;
-  const options = { width, align: 'center', lineGap: 1 };
+  const options = { width, align: 'center', lineGap: 1, characterSpacing };
   doc.fontSize(size);
   while (text && doc.heightOfString(text, options) > maxHeight && size > minFontSize) {
     size = Math.max(minFontSize, size - 0.5);

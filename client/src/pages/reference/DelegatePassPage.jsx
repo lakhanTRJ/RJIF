@@ -36,14 +36,11 @@ function DelegatePass({ path }) {
                   alt="13th Retail Jeweller India Forum 2027"
                 />
               )}
-              <b>DELEGATE PASS</b>
+              <b>{`${state.pass.pass_label || 'Delegate'} PASS`.toUpperCase()}</b>
             </header>
             <h1>{state.pass.full_name || 'Delegate'}</h1>
             <p>{state.pass.company}</p>
-            <img
-              src={`/api/public/passes/${encodeURIComponent(token)}/qr.svg`}
-              alt="Delegate entry QR code"
-            />
+            <img src={`/api/public/passes/${encodeURIComponent(token)}/qr.svg`} alt="Event entry QR code" />
             <code>{state.pass.pass_number}</code>
             <strong className={`pass-state ${state.pass.status}`}>
               {state.pass.status.replace('_', ' ')}
