@@ -273,8 +273,8 @@ test(
         0,
       );
       const [grantJob] = await sql(
-        "SELECT * FROM ops_notification_jobs WHERE event_id=? AND kind='account_access'",
-        [eventId],
+        "SELECT j.* FROM ops_notification_jobs j JOIN ops_account_grants g ON g.id=CAST(JSON_UNQUOTE(JSON_EXTRACT(j.payload,'$.grant_id')) AS UNSIGNED) WHERE j.event_id=? AND j.kind='account_access' AND g.staff_user_id=?",
+        [eventId, manager.body.id],
       );
       let accountText = '';
       await deliverNotification(grantJob, {

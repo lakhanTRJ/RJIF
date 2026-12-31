@@ -1,3 +1,4 @@
+import { providerLoginEmail, delegateScanEmail } from './eventEmailTemplates.js';
 import { normalizeSubscriberContact } from '../subscriberRules.js';
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
@@ -22,7 +23,14 @@ export async function queueNotification(db, eventId, kind, channel, recipient, p
   );
   return job.insertId;
 }
-export async function createAccountGrant(db, eventId, accountKind, accountId, initiator = null) {
+export async function createAccountGrant(
+  db,
+  eventId,
+  accountKind,
+  accountId,
+  initiator = null,
+  options = {},
+) {
   const provider = accountKind === 'provider',
     table = provider ? 'provider_accounts' : 'admin_users',
     field = provider ? 'provider_account_id' : 'staff_user_id';
@@ -48,8 +56,11 @@ export async function createAccountGrant(db, eventId, accountKind, accountId, in
       initiator,
     ],
   );
-  await queueNotification(db, eventId, 'account_access', 'email', account.email, { grant_id: made.insertId });
-  return made.insertId;
+  const jobId = await queueNotification(db, eventId, 'account_access', 'email', account.email, {
+    grant_id: made.insertId,
+    ...(options.providerWelcome ? { template_key: 'provider_login_v1' } : {}),
+  });
+  return options.returnRecord ? { grant_id: made.insertId, job_id: jobId } : made.insertId;
 }
 function deliveryError(code) {
   return Object.assign(new Error('Notification delivery failed.'), { deliveryCode: code });
@@ -57,7 +68,7 @@ function deliveryError(code) {
 export async function deliverNotification(job, { sendEmail = sendGenericEmail, fetchImpl = fetch } = {}) {
   const payload = json(job.payload) || {};
   const [event] = await sql(
-    'SELECT name,settings,venue,starts_at,timezone FROM ops_event_editions WHERE id=?',
+    'SELECT id,forum,name,settings,venue,starts_at,timezone FROM ops_event_editions WHERE id=?',
     [job.event_id],
   );
   if (!event) throw deliveryError('event_missing');
@@ -76,6 +87,40 @@ export async function deliverNotification(job, { sendEmail = sendGenericEmail, f
     url = `${config.clientOrigin.replace(/\/$/, '')}/activate-account/#token=${encodeURIComponent(token)}`;
     subject = `${event.name}: set your account password`;
     text = `Open your individual account link to ${grant.purpose === 'activation' ? 'activate your account' : 'reset your password'}:\n${url}\nThis link expires in 24 hours. If you did not request it, contact the organiser.`;
+    if (grant.provider_account_id && payload.template_key === 'provider_login_v1') {
+      const [account] = await sql(
+        'SELECT id,email,company_name,is_active,auth_version FROM provider_accounts WHERE id=?',
+        [grant.provider_account_id],
+      );
+      if (
+        !account ||
+        Number(account.auth_version) !== Number(grant.auth_version) ||
+        (!account.is_active && grant.purpose !== 'activation') ||
+        account.email.trim().toLowerCase() !== job.recipient.trim().toLowerCase()
+      )
+        throw deliveryError('provider_account_changed');
+      const [membership] = await sql(
+        "SELECT m.id FROM ops_operator_memberships m JOIN ops_booth_allocations b ON b.id=m.allocation_id AND b.organisation_id=m.organisation_id AND b.event_id=m.event_id JOIN ops_provider_profiles p ON p.organisation_id=m.organisation_id AND p.event_id=m.event_id WHERE m.account_id=? AND m.event_id=? AND m.is_active=1 AND b.is_active=1 AND (p.approval_status='approved' OR p.approved_details IS NOT NULL) LIMIT 1",
+        [account.id, job.event_id],
+      );
+      if (!membership) throw deliveryError('provider_membership_inactive');
+      ({ subject, text } = providerLoginEmail({
+        event,
+        company: account.company_name,
+        email: account.email,
+        setupUrl: url,
+        origin: config.clientOrigin,
+      }));
+    }
+  } else if (job.kind === 'announcement' && payload.template_key === 'delegate_scan_guide_v1') {
+    const { delegateMailRecipients } = await import('./eventEmails.js');
+    const recipient = await transaction(async (db) =>
+      (await delegateMailRecipients(db, event, job.recipient)).items.find(
+        (r) => r.email === job.recipient.trim().toLowerCase(),
+      ),
+    );
+    if (!recipient) throw deliveryError('delegate_no_longer_eligible');
+    ({ subject, text } = delegateScanEmail({ event, name: recipient.name }));
   } else if (job.kind === 'pass_issued') {
     const record = await transaction(async (db) => {
       const [[pass]] = await db.execute(
@@ -98,7 +143,7 @@ export async function deliverNotification(job, { sendEmail = sendGenericEmail, f
     text = String(payload.text || '').slice(0, 8000);
     if (!text) throw deliveryError('message_empty');
   }
-  if (job.kind !== 'account_access') {
+  if (job.kind !== 'account_access' && payload.template_key !== 'delegate_scan_guide_v1') {
     const template = json(event.settings)?.notification_templates?.[job.kind];
     if (template) {
       subject = payload.subject || template.subject || subject;
@@ -449,6 +494,7 @@ export function mountNotifications(router, publicRouter) {
           provider ? 'provider' : 'staff',
           accountId,
           req.operationsActor.id,
+          { providerWelcome: provider },
         );
         await audit(db, req.operationsActor, eventId, 'account_invitation_queued', 'account', accountId, {
           kind: provider ? 'provider' : 'staff',

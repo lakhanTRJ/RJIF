@@ -481,6 +481,14 @@ export default function AdminPanel() {
           {section === 'registrations' && (
             <section>
               {role === 'administrator' && <ExcelDownload kind="registrations" notify={notify} />}
+              {role === 'administrator' && (
+                <a
+                  className="button small secondary"
+                  href="/admin/event-operations?section=delegates&email=preview"
+                >
+                  Email registered delegates
+                </a>
+              )}
               <p>
                 Complimentary requests using approval links issue QR passes only after you approve the
                 company. Administrators can confirm an offline payment here.

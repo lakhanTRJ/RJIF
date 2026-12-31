@@ -103,3 +103,13 @@ Validation: lint/build passed; full isolated suite 108 passed, 4 skipped. Real M
 See dashboard-review.md for the role visibility matrix and verified workflow. Removed obsolete live/average-duration/rating summaries, simplified provider default views, kept admin correction/history collapsed, and removed retailer-feedback controls from the RM activity view. Added own-membership provider routing to prevent landing on the wrong scanning dashboard; the account page is a separate explicit route. Fixed cancelled/limited-history visit counts, exposed provider notes only through existing scoped participant access, added pending-note totals and reduced polling on inactive sections. Enabled/open editions are preferred initially without preventing selection of another authorised edition.
 
 Validation: lint/build passed; full isolated suite 108 passed, 4 skipped. Browser reviewed all three roles with synthetic accounts, including scan-to-notes, organiser notes, RM attendance/visits, account routing and logout. No production changes or migrations; physical camera validation on event phones remains an on-device check.
+
+## Approved event email automation (local update)
+
+The user supplied and approved both provider and delegate email copies. The earlier instruction to defer provider login-email copy is now superseded by this approval. Both templates, event/year personalisation and supplied support contacts are implemented; ordinary password reset copy remains separate.
+
+Provider welcome emails are queued automatically when an active operator is assigned to an approved provider/booth, or when a pending assigned provider is approved. Earlier automatic welcomes are not repeated on ordinary edits. Admin can preview or explicitly resend login setup emails from the provider Operators tab.
+
+Registrations now links to an event-scoped delegate-email preview. Eligible paid/approved complimentary/manual registrations with valid passes are included, including unimported eligible commerce registrations. Addresses are deduplicated, snapshot-checked and recorded in a new per-event dispatch ledger; current eligibility is rechecked at delivery. Delivery statuses/retries reuse the existing notification queue.
+
+Migration 054 applied only locally. Production deployment needs a migration-aware procedure and explicit approval. No real email was sent. Full suite 110 passed, 4 skipped; lint/build passed. Browser checked both previews and mobile layout. See approved-event-emails.md for exact operation and verification scope.

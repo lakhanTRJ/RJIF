@@ -1,3 +1,4 @@
+import { mountEventEmails } from './eventEmails.js';
 import { mountOperationsPassLabelAdmin } from '../passLabelAdmin.js';
 import { mountProviderProfileLinks } from './providerProfileLinks.js';
 import { mountCutover } from './legacy.js';
@@ -156,3 +157,5 @@ mountCutover(operationsRouter);
 mountProviderProfileLinks(operationsRouter, operationsPublicRouter);
 
 mountOperationsPassLabelAdmin(operationsRouter);
+
+mountEventEmails(operationsRouter);

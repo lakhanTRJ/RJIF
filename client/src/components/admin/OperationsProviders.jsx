@@ -25,6 +25,8 @@ function ProviderField({ name, label, details, multiline = false, wide = false }
 }
 export default function OperationsProviders({ edition, onParticipant }) {
   const [rows, setRows] = useState([]),
+    [accountNotice, setAccountNotice] = useState(''),
+    [emailPreview, setEmailPreview] = useState(null),
     [selected, setSelected] = useState(null),
     [accounts, setAccounts] = useState([]),
     [providerOptions, setProviderOptions] = useState([]),
@@ -103,6 +105,7 @@ export default function OperationsProviders({ edition, onParticipant }) {
         </a>
       </div>
       {error && <p role="alert">{error}</p>}
+      {accountNotice && <p role="status">{accountNotice}</p>}
       {shareLink && (
         <section className="ops-provider-share-panel">
           <div>
@@ -262,6 +265,9 @@ export default function OperationsProviders({ edition, onParticipant }) {
                         body: JSON.stringify({ capacity: d.capacity, is_active: true }),
                       });
                     await load();
+                    setAccountNotice(
+                      'Provider saved. Assigned operators receive the login email automatically once the profile is approved.',
+                    );
                     setSelected(null);
                   } catch (err) {
                     setError(err.message);
@@ -599,7 +605,7 @@ export default function OperationsProviders({ edition, onParticipant }) {
                   setBusy(true);
                   try {
                     const d = Object.fromEntries(new FormData(e.currentTarget));
-                    await api(`${base}/operators`, {
+                    const result = await api(`${base}/operators`, {
                       method: 'POST',
                       body: JSON.stringify({
                         account_id: Number(d.account_id),
@@ -607,6 +613,11 @@ export default function OperationsProviders({ edition, onParticipant }) {
                         capacity: d.capacity ? Number(d.capacity) : null,
                       }),
                     });
+                    setAccountNotice(
+                      result.email_queued
+                        ? 'Operator assigned. Login email queued.'
+                        : 'Operator assigned. Login email is sent once the provider is approved; earlier welcome emails are not duplicated.',
+                    );
                     setSelected(null);
                   } catch (err) {
                     setError(err.message);
@@ -616,7 +627,33 @@ export default function OperationsProviders({ edition, onParticipant }) {
                 }}
               >
                 <h3>Assign an authorised operator</h3>
-                <p>Representative passes do not grant portal access.</p>
+                <p>
+                  Representative passes do not grant portal access. Saving an operator assignment sends the
+                  approved login email automatically once this provider is approved. No password is included.
+                </p>
+                <button
+                  type="button"
+                  className="button small secondary"
+                  onClick={async () => {
+                    try {
+                      setEmailPreview(await api(`${base}/provider-login-email-preview`));
+                    } catch (e) {
+                      setError(e.message);
+                    }
+                  }}
+                >
+                  Preview login email
+                </button>
+                {emailPreview && (
+                  <details open>
+                    <summary>{emailPreview.subject}</summary>
+                    <pre
+                      style={{ whiteSpace: 'pre-wrap', font: 'inherit', maxHeight: 300, overflow: 'auto' }}
+                    >
+                      {emailPreview.text}
+                    </pre>
+                  </details>
+                )}
                 <fieldset disabled={busy}>
                   <label>
                     Existing operator account
@@ -635,7 +672,37 @@ export default function OperationsProviders({ edition, onParticipant }) {
                     Operator simultaneous meeting capacity (blank = unlimited)
                     <input name="capacity" type="number" min="1" max="65535" defaultValue="1" />
                   </label>
-                  <button className="button small">Assign to this booth</button>
+                  <button className="button small">Assign &amp; email login details</button>
+                  <button
+                    type="button"
+                    className="button small secondary"
+                    onClick={async (e) => {
+                      const data = new FormData(e.currentTarget.form);
+                      if (!data.get('account_id')) {
+                        setError('Choose an assigned operator account first.');
+                        return;
+                      }
+                      setBusy(true);
+                      try {
+                        await api(`${base}/account-invitations`, {
+                          method: 'POST',
+                          body: JSON.stringify({
+                            account_kind: 'provider',
+                            account_id: Number(data.get('account_id')),
+                          }),
+                        });
+                        setAccountNotice(
+                          'A fresh individual password setup email has been queued. Earlier unused links are replaced.',
+                        );
+                      } catch (err) {
+                        setError(err.message);
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                  >
+                    Resend login email to assigned operator
+                  </button>
                 </fieldset>
               </form>
             )}

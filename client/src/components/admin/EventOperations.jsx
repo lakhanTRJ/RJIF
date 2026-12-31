@@ -1,3 +1,4 @@
+import DelegateEmail from './DelegateEmail.jsx';
 import OperationsRegistrationImport from './OperationsRegistrationImport.jsx';
 import OperationsAddDelegate from './OperationsAddDelegate.jsx';
 import OperationsParticipantActivity from '../OperationsParticipantActivity.jsx';
@@ -36,7 +37,9 @@ export default function EventOperations() {
     [selected, setSelected] = useState(null),
     [notes, setNotes] = useState([]),
     [importOpen, setImportOpen] = useState(false),
-    [tab, setTab] = useState('overview');
+    [tab, setTab] = useState(
+      new URLSearchParams(window.location.search).get('section') === 'delegates' ? 'delegates' : 'overview',
+    );
   const editionDialog = useRef(null),
     profileDialog = useRef(null);
   async function loadEditions() {
@@ -209,6 +212,11 @@ export default function EventOperations() {
           ) : (
             <>
               <div className="ops-toolbar">
+                <DelegateEmail
+                  key={edition}
+                  edition={edition}
+                  initiallyOpen={new URLSearchParams(window.location.search).get('email') === 'preview'}
+                />
                 <OperationsAddDelegate
                   edition={edition}
                   onCreated={async (row) => {

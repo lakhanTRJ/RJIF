@@ -118,7 +118,9 @@ export default function ProviderAccounts({ booths }) {
               });
               form.reset();
               await load();
-              setMessage('Provider login created. Share the login link, email and password privately.');
+              setMessage(
+                'Provider login created. Assign this account to its approved provider in Event Operations to send the individual login email automatically.',
+              );
             } catch (err) {
               setError(err.message);
             } finally {

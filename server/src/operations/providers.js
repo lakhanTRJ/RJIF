@@ -1,3 +1,4 @@
+import { queueProviderWelcome } from './eventEmails.js';
 import { eventDateKey } from './policy.js';
 import rateLimit from 'express-rate-limit';
 import { Router } from 'express';
@@ -554,6 +555,14 @@ export function mountProviderManagement(router) {
           ],
         );
         if (!changed.affectedRows) fail(404, 'Provider not found.');
+        if (approval === 'approved') {
+          const [operators] = await db.execute(
+            'SELECT DISTINCT account_id FROM ops_operator_memberships WHERE event_id=? AND organisation_id=? AND is_active=1',
+            [eventId, org],
+          );
+          for (const operator of operators)
+            await queueProviderWelcome(db, eventId, operator.account_id, req.operationsActor.id);
+        }
         await audit(db, req.operationsActor, eventId, 'provider_reviewed', 'organisation', org, {
           approval_status: approval,
         });
@@ -592,9 +601,10 @@ export function mountProviderManagement(router) {
           made.insertId,
           { account_id: accountId, allocation_id: allocationId },
         );
-        return made.insertId;
+        const emailQueued = await queueProviderWelcome(db, eventId, accountId, req.operationsActor.id);
+        return { id: made.insertId, email_queued: emailQueued };
       });
-      res.status(201).json({ id: result });
+      res.status(201).json(result);
     }),
   );
   for (const role of ['admin', 'rm'])
