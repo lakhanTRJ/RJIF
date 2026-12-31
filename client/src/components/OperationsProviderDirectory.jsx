@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
-export default function OperationsProviderDirectory({ edition }) {
+export default function OperationsProviderDirectory({ edition, onFailure }) {
   const [rows, setRows] = useState([]),
     [q, setQ] = useState(''),
     [selected, setSelected] = useState(null),
@@ -13,12 +13,15 @@ export default function OperationsProviderDirectory({ edition }) {
         if (active) setRows(r);
       })
       .catch((e) => {
-        if (active) setError(e.message);
+        if (active) {
+          setError(e.message);
+          if ([401, 403].includes(e.status)) onFailure?.(e);
+        }
       });
     return () => {
       active = false;
     };
-  }, [edition]);
+  }, [edition, onFailure]);
   useEffect(() => {
     if (selected) dialog.current.showModal();
     else dialog.current.close();
@@ -46,10 +49,10 @@ export default function OperationsProviderDirectory({ edition }) {
               .filter((r) => JSON.stringify(r.details).toLowerCase().includes(q.toLowerCase()))
               .map((r) => (
                 <tr key={`${r.organisation_id}-${r.booth_code}`}>
-                  <td>{r.details.company_name}</td>
-                  <td>{r.booth_code}</td>
-                  <td>{r.details.service_categories}</td>
-                  <td>
+                  <td data-label="Company">{r.details.company_name}</td>
+                  <td data-label="Booth">{r.booth_code}</td>
+                  <td data-label="Services">{r.details.service_categories}</td>
+                  <td data-label="Profile">
                     <button
                       className="button small secondary"
                       onClick={async () => {
@@ -59,6 +62,7 @@ export default function OperationsProviderDirectory({ edition }) {
                           );
                         } catch (e) {
                           setError(e.message);
+                          if ([401, 403].includes(e.status)) onFailure?.(e);
                         }
                       }}
                     >
