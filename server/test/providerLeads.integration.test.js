@@ -296,6 +296,24 @@ test(
       );
       assert.equal((await a.get('/api/provider/meetings.xlsx')).status, 200);
 
+      const visitsBefore = (await a.get('/api/provider/meetings')).body.length;
+      const once = () =>
+        a
+          .post('/api/provider/scan')
+          .set('X-CSRF-Token', ac)
+          .send({
+            pass_number: firstPass,
+            consent: true,
+            capture_only: true,
+            request_id: crypto.randomUUID(),
+          });
+      const oneScan = await once(),
+        reScan = await once();
+      assert.equal(oneScan.status, 200);
+      assert.equal(reScan.status, 200);
+      assert.equal(oneScan.body.meeting.id, reScan.body.meeting.id);
+      assert.ok(oneScan.body.meeting.ended_at);
+      assert.equal((await a.get('/api/provider/meetings')).body.length, visitsBefore);
       // Reassigning the same booth cannot expose a former company's leads.
       await query("UPDATE service_booths SET allocation_name='New fixture company' WHERE code='BR-1'");
       const thirdEmail = `c-${suffix}@example.invalid`;

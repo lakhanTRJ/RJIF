@@ -89,3 +89,17 @@ Both provider portals now offer Take notes instead of rating/feedback controls. 
 Both workspaces have a light branded sidebar, compact phone navigation, clear overview cards and labelled meeting cards on phones. Existing scans, attendance, meeting start/end, representatives, company profiles and reports remain available.
 
 Validation: lint and production build passed; full isolated regression suite 108 passed, 4 skipped. Added notes-only/preserved-rating/isolation validation tests and real operations completion with notes. Browser checked synthetic provider sign-in, phone layout, completed meeting notes, save auto-close and reopening saved text; no horizontal page overflow at 320 or 1280 pixels. Only isolated synthetic demo data was edited. Not deployed.
+
+## Single-scan provider visit capture (local update)
+
+Provider scans now record a completed visit immediately and open Take notes, without a Start/End Meeting step. Event operations uses a new transactional capture endpoint that validates the delegate pass/edition/operator, records missing attendance, closes legacy active records for that delegate and reuses an existing completed visit for the same company and edition. Two devices scanning concurrently cannot create duplicate visits. Captures have no measured duration and do not occupy simultaneous-meeting capacity. Notes remain editable with organiser visibility. Legacy provider scans opt into capture_only and reuse the existing scoped lead/visit; old clients and administrative meeting correction endpoints remain compatible.
+
+Updated both dashboards to captured visitors and removed provider Start/End/Duration controls. Re-scanning the same delegate/company/event opens existing notes; it does not count another visit. No database migration or production deployment.
+
+Validation: lint/build passed; full isolated suite 108 passed, 4 skipped. Real MySQL/API capture test covers simultaneous scan deduplication, attendance auto-check-in, notes persistence, representative/revoked pass rejection and no active occupancy. Updated legacy integration expectations for single-scan capture (that separate provider integration environment remains skipped in this suite). Local synthetic rehearsal dates were extended for preview only; production was not accessed.
+
+## Three-dashboard review (local update)
+
+See dashboard-review.md for the role visibility matrix and verified workflow. Removed obsolete live/average-duration/rating summaries, simplified provider default views, kept admin correction/history collapsed, and removed retailer-feedback controls from the RM activity view. Added own-membership provider routing to prevent landing on the wrong scanning dashboard; the account page is a separate explicit route. Fixed cancelled/limited-history visit counts, exposed provider notes only through existing scoped participant access, added pending-note totals and reduced polling on inactive sections. Enabled/open editions are preferred initially without preventing selection of another authorised edition.
+
+Validation: lint/build passed; full isolated suite 108 passed, 4 skipped. Browser reviewed all three roles with synthetic accounts, including scan-to-notes, organiser notes, RM attendance/visits, account routing and logout. No production changes or migrations; physical camera validation on event phones remains an on-device check.

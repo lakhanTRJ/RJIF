@@ -169,13 +169,17 @@ export function mountAttendance(router) {
             [p.id],
           );
           const [meetings] = await db.execute(
-            'SELECT m.id,m.organisation_id,m.status,m.started_at,m.ended_at,m.duration_seconds,o.name AS provider,b.booth_code FROM ops_meetings m JOIN ops_provider_organisations o ON o.id=m.organisation_id JOIN ops_booth_allocations b ON b.id=m.allocation_id WHERE m.participant_id=? ORDER BY m.id DESC LIMIT 100',
+            'SELECT m.id,m.organisation_id,m.status,m.started_at,m.ended_at,m.duration_seconds,m.notes,o.name AS provider,b.booth_code FROM ops_meetings m JOIN ops_provider_organisations o ON o.id=m.organisation_id JOIN ops_booth_allocations b ON b.id=m.allocation_id WHERE m.participant_id=? ORDER BY m.id DESC LIMIT 100',
+            [p.id],
+          );
+          const [[visited]] = await db.execute(
+            "SELECT COUNT(DISTINCT organisation_id) AS total FROM ops_meetings WHERE participant_id=? AND status<>'cancelled'",
             [p.id],
           );
           return {
             attendance,
             meetings,
-            providers_visited: new Set(meetings.map((m) => m.organisation_id)).size,
+            providers_visited: Number(visited.total),
           };
         });
         res.json(result);

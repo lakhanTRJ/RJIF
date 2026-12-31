@@ -43,7 +43,13 @@ export default function EventOperations() {
     await api('/ops/session');
     const rows = await api('/ops/admin/editions');
     setEditions(rows);
-    setEdition((value) => value || (rows.length ? String(rows[0].id) : ''));
+    setEdition(
+      (value) =>
+        value ||
+        (rows.length
+          ? String((rows.find((row) => row.status === 'open' && row.ops_enabled) || rows[0]).id)
+          : ''),
+    );
   }
   async function load() {
     if (edition)
@@ -60,7 +66,13 @@ export default function EventOperations() {
       .then((rows) => {
         if (active) {
           setEditions(rows);
-          setEdition((value) => value || (rows.length ? String(rows[0].id) : ''));
+          setEdition(
+            (value) =>
+              value ||
+              (rows.length
+                ? String((rows.find((row) => row.status === 'open' && row.ops_enabled) || rows[0]).id)
+                : ''),
+          );
         }
       })
       .catch((e) => {
@@ -152,7 +164,7 @@ export default function EventOperations() {
             <span>{current.venue}</span>
             <span>{current.timezone}</span>
             <span className={`ops-status ops-status-${current.status}`}>{current.status}</span>
-            {!current.ops_enabled && <span>Gate / meeting activation pending</span>}
+            {!current.ops_enabled && <span>Gate / visit capture activation pending</span>}
           </div>
           {tab === 'delegates' && (
             <p>

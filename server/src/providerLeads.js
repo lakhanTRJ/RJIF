@@ -60,8 +60,24 @@ providerRouter.use(
     next();
   }),
 );
-providerRouter.get('/session', (req, res) =>
-  res.json({ ...req.provider, csrfToken: issueCsrf(req), eventOperations: config.eventOperationsEnabled }),
+providerRouter.get(
+  '/session',
+  wrap(async (req, res) => {
+    let operationsReady = false;
+    if (config.eventOperationsEnabled) {
+      const ready = await query(
+        "SELECT m.id FROM ops_operator_memberships m JOIN ops_event_editions e ON e.id=m.event_id JOIN ops_booth_allocations b ON b.id=m.allocation_id AND b.event_id=m.event_id AND b.organisation_id=m.organisation_id JOIN ops_provider_profiles p ON p.event_id=m.event_id AND p.organisation_id=m.organisation_id WHERE m.account_id=? AND m.is_active=1 AND b.is_active=1 AND e.ops_enabled=1 AND e.status='open' AND (p.approval_status='approved' OR p.approved_details IS NOT NULL) LIMIT 1",
+        [req.provider.id],
+      );
+      operationsReady = ready.length > 0;
+    }
+    res.json({
+      ...req.provider,
+      csrfToken: issueCsrf(req),
+      eventOperations: config.eventOperationsEnabled,
+      operationsReady,
+    });
+  }),
 );
 providerRouter.post('/logout', requireCsrf, (req, res, next) =>
   req.session.destroy((e) => (e ? next(e) : res.json({ ok: true }))),
@@ -139,7 +155,12 @@ providerRouter.post(
     const db = await pool.getConnection();
     try {
       res.json(
-        await meetingChange(db, req.provider, { requestId: req.body.request_id, passId: pass.id, contact }),
+        await meetingChange(db, req.provider, {
+          requestId: req.body.request_id,
+          passId: pass.id,
+          contact,
+          captureOnly: req.body.capture_only === true,
+        }),
       );
     } finally {
       db.release();

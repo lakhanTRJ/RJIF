@@ -3,7 +3,6 @@ import { api } from '../api.js';
 import { useNavigate } from 'react-router-dom';
 import './provider-workspace.css';
 import OperationsScanner from '../components/OperationsScanner.jsx';
-import OperationsPhoto from '../components/OperationsPhoto.jsx';
 import './ProviderPortal.css';
 import '../components/admin/event-operations.css';
 const profileFields = [
@@ -27,21 +26,31 @@ export default function OperationsProviderPortal() {
     [section, setSection] = useState('overview'),
     [data, setData] = useState({ items: [], totals: [] }),
     [page, setPage] = useState(1),
-    [status, setStatus] = useState('in_progress'),
     [error, setError] = useState(''),
     [notice, setNotice] = useState(''),
     [busy, setBusy] = useState(false),
-    [preview, setPreview] = useState(null),
-    [credential, setCredential] = useState(''),
-    [feedback, setFeedback] = useState(null),
-    [station, setStation] = useState(''),
-    [stations, setStations] = useState([]),
-    [cancelling, setCancelling] = useState(null);
+    [feedback, setFeedback] = useState(null);
   const navigate = useNavigate();
-  const cancelDialog = useRef(null),
-    feedbackDialog = useRef(null),
+  const feedbackDialog = useRef(null),
     pending = useRef(null),
     current = session?.memberships.find((m) => String(m.id) === membership);
+  const handleError = useCallback(
+    (e) => {
+      if (e.status === 401) {
+        setSession(null);
+        setData({ items: [], totals: [] });
+        setFeedback(null);
+        navigate('/provider/', { replace: true });
+      } else {
+        setError(e.message);
+        if (e.status === 403) {
+          setData({ items: [], totals: [] });
+          setFeedback(null);
+        }
+      }
+    },
+    [navigate],
+  );
   const base = current
     ? `/ops/provider/editions/${current.event_id}/companies/${current.organisation_id}`
     : '';
@@ -51,7 +60,11 @@ export default function OperationsProviderPortal() {
       .then((r) => {
         if (active) {
           setSession(r);
-          setMembership(String(r.memberships[0]?.id || ''));
+          setMembership(
+            String(
+              (r.memberships.find((m) => m.ops_enabled && m.status === 'open') || r.memberships[0])?.id || '',
+            ),
+          );
         }
       })
       .catch((e) => {
@@ -65,18 +78,19 @@ export default function OperationsProviderPortal() {
     };
   }, [navigate]);
   const reload = useCallback(async () => {
-    if (base) setData(await api(`${base}/meetings?status=${status}&page=${page}`));
-  }, [base, status, page]);
+    if (base) setData(await api(`${base}/meetings?status=completed&page=${page}`));
+  }, [base, page]);
   useEffect(() => {
+    if (!['overview', 'meetings'].includes(section)) return;
     let active = true;
     async function update() {
       try {
         if (base) {
-          const r = await api(`${base}/meetings?status=${status}&page=${page}`);
+          const r = await api(`${base}/meetings?status=completed&page=${page}`);
           if (active) setData(r);
         }
       } catch (e) {
-        if (active) setError(e.message);
+        if (active) handleError(e);
       }
     }
     update();
@@ -85,32 +99,12 @@ export default function OperationsProviderPortal() {
       active = false;
       clearInterval(timer);
     };
-  }, [base, status, page]);
+  }, [base, page, section, handleError]);
   useEffect(() => {
     if (!feedbackDialog.current) return;
     if (feedback && !feedbackDialog.current.open) feedbackDialog.current.showModal();
     if (!feedback && feedbackDialog.current.open) feedbackDialog.current.close();
   }, [feedback]);
-  useEffect(() => {
-    if (!cancelDialog.current) return;
-    if (cancelling) cancelDialog.current.showModal();
-    else cancelDialog.current.close();
-  }, [cancelling]);
-  useEffect(() => {
-    let active = true;
-    setStation('');
-    if (base)
-      api(`${base}/stations`)
-        .then((r) => {
-          if (active) setStations(r);
-        })
-        .catch((e) => {
-          if (active) setError(e.message);
-        });
-    return () => {
-      active = false;
-    };
-  }, [base, preview]);
   async function action(name, extra) {
     if (!current) return;
     const payload = { event_id: current.event_id, membership_id: current.id, ...extra },
@@ -126,16 +120,19 @@ export default function OperationsProviderPortal() {
   async function scan(value) {
     setBusy(true);
     setError('');
-    setPreview(null);
+
     try {
-      const r = await api('/ops/provider/meetings/preview', {
-        method: 'POST',
-        body: JSON.stringify({ event_id: current.event_id, membership_id: current.id, credential: value }),
-      });
-      setCredential(value);
-      setPreview(r);
+      const r = await action('capture', { credential: value });
+
+      setFeedback({ id: r.meeting_id, full_name: r.full_name, company: r.company, notes: r.notes });
+      setNotice(
+        r.result === 'already_captured'
+          ? 'Visit already captured. You can update your notes.'
+          : 'Visit captured. Add your notes.',
+      );
+      await reload();
     } catch (e) {
-      setError(e.message);
+      handleError(e);
     } finally {
       setBusy(false);
     }
@@ -183,21 +180,21 @@ export default function OperationsProviderPortal() {
               aria-current={section === key ? 'page' : undefined}
               onClick={() => {
                 setSection(key);
-                setPreview(null);
+
                 setError('');
               }}
             >
               {key === 'meetings' ? 'Meetings & notes' : key === 'scan' ? 'Scan visitor' : title(key)}
             </button>
           ))}
-          <a href="/provider/">Account &amp; password</a>
+          <a href="/provider/?section=account">Account &amp; password</a>
           <button
             onClick={async () => {
               try {
                 await api('/provider/logout', { method: 'POST' });
                 window.location.assign('/provider/');
               } catch (e) {
-                setError(e.message);
+                handleError(e);
               }
             }}
           >
@@ -213,7 +210,9 @@ export default function OperationsProviderPortal() {
               ? 'Your booth at a glance'
               : section === 'meetings'
                 ? 'Meetings & notes'
-                : title(section)}
+                : section === 'scan'
+                  ? 'Scan visitor'
+                  : title(section)}
           </h1>
           <label>
             Event and booth
@@ -221,7 +220,7 @@ export default function OperationsProviderPortal() {
               value={membership}
               onChange={(e) => {
                 setMembership(e.target.value);
-                setPreview(null);
+
                 setPage(1);
               }}
             >
@@ -241,7 +240,7 @@ export default function OperationsProviderPortal() {
         {notice && <p role="status">{notice}</p>}
         {!session && (
           <p>
-            <a href="/provider/">Log in to your service provider account</a>
+            <a href="/provider/?section=account">Log in to your service provider account</a>
           </p>
         )}
         {session && !current && <p>Your event operator membership has not been assigned yet.</p>}
@@ -251,18 +250,19 @@ export default function OperationsProviderPortal() {
               <section className="provider-card">
                 <p className="provider-kicker">BOOTH {current.booth_code}</p>
                 <h2>Make every conversation count</h2>
-                <p>Scan a visitor, start a meeting and capture notes for your next follow-up.</p>
+                <p>Scan a visitor once and take notes for your next follow-up.</p>
                 <div className="ops-stats">
-                  {['in_progress', 'completed', 'cancelled'].map((s) => (
-                    <article key={s}>
-                      <strong>{data.totals.find((t) => t.status === s)?.total || 0}</strong>
-                      <span>{title(s)}</span>
+                  {[
+                    ['Captured visits', data.totals.find((t) => t.status === 'completed')?.total || 0],
+                    ['Notes to add', data.totals.find((t) => t.status === 'completed')?.notes_pending || 0],
+                  ].map(([label, value]) => (
+                    <article key={label}>
+                      <strong>{value}</strong>
+                      <span>{label}</span>
                     </article>
                   ))}
                 </div>
-                <p>
-                  Booth {current.booth_code} · Operator capacity: {current.capacity ?? 'Unlimited'}
-                </p>
+                <p>Booth {current.booth_code} / Scan a pass once to capture the visit.</p>
                 <button className="button" onClick={() => setSection('scan')}>
                   Scan visitor
                 </button>
@@ -282,95 +282,14 @@ export default function OperationsProviderPortal() {
                     <input name="credential" required />
                   </label>
                   <button className="button small secondary" disabled={busy}>
-                    Find delegate
+                    Capture visit
                   </button>
                 </form>
-                {preview && (
-                  <article className="ops-scan-preview">
-                    {preview.participant.photo_asset_id && (
-                      <OperationsPhoto
-                        endpoint="/ops/provider/photos/delegate"
-                        body={{
-                          event_id: current.event_id,
-                          membership_id: current.id,
-                          credential,
-                          csrfToken: session.csrfToken,
-                        }}
-                        alt={preview.participant.full_name}
-                      />
-                    )}
-                    <h2>{preview.participant.full_name}</h2>
-                    <p>
-                      {preview.participant.company} · {preview.participant.designation}
-                    </p>
-                    <p>
-                      Interests:{' '}
-                      {[
-                        ...preview.participant.service_interests,
-                        ...preview.participant.product_interests,
-                      ].join(', ') || 'Not supplied'}
-                    </p>
-                    <p>{preview.history.length} previous meeting record(s) with your organisation</p>
-                    {stations.length > 0 && (
-                      <label>
-                        Meeting station
-                        <select value={station} onChange={(e) => setStation(e.target.value)}>
-                          <option value="">No specific station</option>
-                          {stations.map((s) => (
-                            <option key={s.name} value={s.name} disabled={Boolean(s.occupied)}>
-                              {s.name}
-                              {s.occupied ? ' � occupied' : ''}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    )}
-
-                    <button
-                      className="button"
-                      disabled={busy}
-                      onClick={async () => {
-                        setBusy(true);
-                        setError('');
-                        try {
-                          const r = await action('start', { credential, station: station || null });
-                          setPreview(null);
-                          setNotice(
-                            r.result === 'already_in_progress'
-                              ? 'This delegate already has a meeting at your booth.'
-                              : 'Meeting started.',
-                          );
-                          setSection('meetings');
-                          setStatus('in_progress');
-                          await reload();
-                        } catch (e) {
-                          setError(e.message);
-                        } finally {
-                          setBusy(false);
-                        }
-                      }}
-                    >
-                      Start meeting
-                    </button>
-                  </article>
-                )}
               </section>
             )}
             {section === 'meetings' && (
               <section className="provider-card">
                 <div className="ops-toolbar">
-                  {['in_progress', 'completed', 'cancelled'].map((s) => (
-                    <button
-                      key={s}
-                      className={`button small ${status === s ? '' : 'secondary'}`}
-                      onClick={() => {
-                        setStatus(s);
-                        setPage(1);
-                      }}
-                    >
-                      {title(s)}
-                    </button>
-                  ))}
                   <a
                     className="button small secondary"
                     href={`/api/ops/provider/editions/${current.event_id}/companies/${current.organisation_id}/reports/meetings.xlsx`}
@@ -382,7 +301,7 @@ export default function OperationsProviderPortal() {
                   <table>
                     <thead>
                       <tr>
-                        {['Delegate', 'Company', 'Started', 'Duration', 'Notes', 'Actions'].map((t) => (
+                        {['Delegate', 'Company', 'Captured', 'Notes', 'Actions'].map((t) => (
                           <th key={t}>{t}</th>
                         ))}
                       </tr>
@@ -392,48 +311,12 @@ export default function OperationsProviderPortal() {
                         <tr key={m.id}>
                           <td data-label="Delegate">{m.full_name}</td>
                           <td data-label="Company">{m.company}</td>
-                          <td data-label="Started">{time(m.started_at)}</td>
-                          <td data-label="Duration">
-                            {m.duration_seconds === null
-                              ? 'In progress'
-                              : `${Math.round(m.duration_seconds / 60)} min`}
-                          </td>
+                          <td data-label="Captured">{time(m.started_at)}</td>
                           <td data-label="Notes">{m.notes?.trim() ? 'Notes saved' : 'No notes yet'}</td>
                           <td data-label="Actions">
-                            {m.status === 'in_progress' ? (
-                              <>
-                                <button
-                                  className="button small"
-                                  disabled={busy}
-                                  onClick={async () => {
-                                    setBusy(true);
-                                    setError('');
-                                    try {
-                                      await action('complete', { meeting_id: m.id });
-                                      await reload();
-                                      setFeedback(m);
-                                    } catch (e) {
-                                      setError(e.message);
-                                    } finally {
-                                      setBusy(false);
-                                    }
-                                  }}
-                                >
-                                  Complete meeting
-                                </button>
-                                <button
-                                  className="button small secondary"
-                                  disabled={busy}
-                                  onClick={() => setCancelling(m)}
-                                >
-                                  Cancel meeting
-                                </button>
-                              </>
-                            ) : (
-                              <button className="button small secondary" onClick={() => setFeedback(m)}>
-                                Take notes
-                              </button>
-                            )}
+                            <button className="button small secondary" onClick={() => setFeedback(m)}>
+                              Take notes
+                            </button>
                           </td>
                         </tr>
                       ))}
@@ -465,50 +348,6 @@ export default function OperationsProviderPortal() {
           </>
         )}
       </div>
-      <dialog
-        ref={cancelDialog}
-        className="awards-editor-dialog"
-        aria-label="Cancel meeting"
-        onClose={() => setCancelling(null)}
-      >
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const reason = new FormData(e.currentTarget).get('reason');
-            setBusy(true);
-            setError('');
-            try {
-              await action('cancel', { meeting_id: cancelling.id, reason });
-              setCancelling(null);
-              await reload();
-              setNotice('Meeting cancelled.');
-            } catch (err) {
-              setError(err.message);
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          <h2>Cancel meeting</h2>
-          <p>{cancelling?.full_name}</p>
-          <label>
-            Reason
-            <textarea name="reason" required maxLength={1000} />
-          </label>
-          <button className="button small" disabled={busy}>
-            Confirm cancellation
-          </button>
-          <button
-            className="button small secondary"
-            type="button"
-            disabled={busy}
-            onClick={() => setCancelling(null)}
-          >
-            Keep meeting
-          </button>
-          {error && <p role="alert">{error}</p>}
-        </form>
-      </dialog>
       <dialog
         ref={feedbackDialog}
         className="awards-editor-dialog"

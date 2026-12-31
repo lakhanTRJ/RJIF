@@ -7,7 +7,7 @@ import { issueCsrf, requireCsrf } from '../security.js';
 import { operationsQuery as sql, withOperationsConnection } from './db.js';
 import { wrap, fail, id, transaction, audit, json, capacityValue } from './transactions.js';
 import { participantInput } from './participants.js';
-import { operatorAccess, startMeeting, completeMeeting, outcomeOptions } from './meetings.js';
+import { operatorAccess, captureVisit, startMeeting, completeMeeting, outcomeOptions } from './meetings.js';
 import { resolvePass } from './passes.js';
 export function profileInput(input) {
   const fields = [
@@ -118,7 +118,7 @@ operationsProviderRouter.use(
     keyGenerator: (req) => String(req.operationsActor.id),
   }),
 );
-for (const action of ['preview', 'start', 'complete', 'cancel'])
+for (const action of ['preview', 'capture', 'start', 'complete', 'cancel'])
   operationsProviderRouter.post(
     `/meetings/${action}`,
     requireCsrf,
@@ -153,6 +153,16 @@ for (const action of ['preview', 'start', 'complete', 'cancel'])
         });
         return res.json(result);
       }
+      if (action === 'capture')
+        return res.json(
+          await captureVisit({
+            eventId,
+            actor,
+            membershipId,
+            credential: req.body.credential,
+            requestKey: req.body.request_key,
+          }),
+        );
       if (action === 'start')
         return res.json(
           await startMeeting({
@@ -192,7 +202,7 @@ operationsProviderRouter.get(
       values = [id(req.params.eventId), id(req.params.organisationId), ...(status ? [status] : [])];
     const [totals, items] = await Promise.all([
       sql(
-        'SELECT m.status,COUNT(*) AS total,AVG(m.duration_seconds) AS average_duration FROM ops_meetings m WHERE m.event_id=? AND m.organisation_id=? GROUP BY m.status',
+        "SELECT m.status,COUNT(*) AS total,COALESCE(SUM(TRIM(COALESCE(m.notes,''))=''),0) AS notes_pending,AVG(m.duration_seconds) AS average_duration FROM ops_meetings m WHERE m.event_id=? AND m.organisation_id=? GROUP BY m.status",
         values.slice(0, 2),
       ),
       sql(

@@ -217,7 +217,7 @@ export function mountParticipants(router) {
         const [[count], rows] = await Promise.all([
           operationsQuery('SELECT COUNT(*) AS total' + from + ' WHERE ' + where, values),
           operationsQuery(
-            `SELECT p.*,a.manager_user_id,o.status AS payment_status,pr.is_inside,(SELECT COUNT(DISTINCT m.organisation_id) FROM ops_meetings m WHERE m.participant_id=p.id) AS providers_visited,(SELECT COUNT(*) FROM ops_meetings m WHERE m.participant_id=p.id AND m.status='in_progress') AS active_meetings` +
+            `SELECT p.*,a.manager_user_id,o.status AS payment_status,pr.is_inside,(SELECT COUNT(DISTINCT m.organisation_id) FROM ops_meetings m WHERE m.participant_id=p.id AND m.status<>'cancelled') AS providers_visited,(SELECT COUNT(*) FROM ops_meetings m WHERE m.participant_id=p.id AND m.status='in_progress') AS active_meetings` +
               from +
               ' WHERE ' +
               where +

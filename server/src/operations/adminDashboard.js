@@ -136,7 +136,7 @@ export function mountDashboard(router) {
           [eventId, eventId, eventId],
         ),
         sql(
-          "SELECT COUNT(*) AS total,COALESCE(SUM(status='in_progress'),0) AS live,COALESCE(SUM(status='completed'),0) AS completed,COALESCE(SUM(status='cancelled'),0) AS cancelled,AVG(duration_seconds) AS average_seconds,COUNT(DISTINCT participant_id) AS unique_delegates FROM ops_meetings WHERE event_id=?",
+          "SELECT COUNT(*) AS total,COALESCE(SUM(status='in_progress'),0) AS live,COALESCE(SUM(status='completed'),0) AS completed,COALESCE(SUM(status='cancelled'),0) AS cancelled,COALESCE(SUM(status='completed' AND TRIM(COALESCE(notes,''))=''),0) AS notes_pending,AVG(duration_seconds) AS average_seconds,COUNT(DISTINCT CASE WHEN status<>'cancelled' THEN participant_id END) AS unique_delegates FROM ops_meetings WHERE event_id=?",
           [eventId],
         ),
         sql('SELECT COUNT(*) AS total FROM ops_provider_profiles WHERE event_id=?', [eventId]),

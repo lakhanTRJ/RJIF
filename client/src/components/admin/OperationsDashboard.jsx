@@ -7,7 +7,7 @@ export default function OperationsDashboard({ edition, timezone }) {
     [mode, setMode] = useState('overview'),
     [rows, setRows] = useState({ items: [], total: 0 }),
     [page, setPage] = useState(1),
-    [status, setStatus] = useState(''),
+    [status, setStatus] = useState('completed'),
     [q, setQ] = useState(''),
     [error, setError] = useState(''),
     [selected, setSelected] = useState(null),
@@ -17,23 +17,28 @@ export default function OperationsDashboard({ edition, timezone }) {
   const base = `/ops/admin/editions/${edition}`;
   const load = useCallback(async () => {
     const [o, m] = await Promise.all([
-      api(`${base}/overview`),
-      api(`${base}/meetings?status=${status}&page=${page}&q=${encodeURIComponent(q)}`),
+      mode === 'overview' ? api(`${base}/overview`) : Promise.resolve(null),
+      mode === 'meetings'
+        ? api(`${base}/meetings?status=${status}&page=${page}&q=${encodeURIComponent(q)}`)
+        : Promise.resolve(null),
     ]);
-    setOverview(o);
-    setRows(m);
-  }, [base, status, page, q]);
+    if (o) setOverview(o);
+    if (m) setRows(m);
+  }, [base, status, page, q, mode]);
   useEffect(() => {
+    if (!['overview', 'meetings'].includes(mode)) return;
     let active = true;
     const run = () => {
       Promise.all([
-        api(`${base}/overview`),
-        api(`${base}/meetings?status=${status}&page=${page}&q=${encodeURIComponent(q)}`),
+        mode === 'overview' ? api(`${base}/overview`) : Promise.resolve(null),
+        mode === 'meetings'
+          ? api(`${base}/meetings?status=${status}&page=${page}&q=${encodeURIComponent(q)}`)
+          : Promise.resolve(null),
       ])
         .then(([o, m]) => {
           if (active) {
-            setOverview(o);
-            setRows(m);
+            if (o) setOverview(o);
+            if (m) setRows(m);
           }
         })
         .catch((e) => {
@@ -47,7 +52,7 @@ export default function OperationsDashboard({ edition, timezone }) {
       clearTimeout(debounce);
       clearInterval(timer);
     };
-  }, [base, status, page, q]);
+  }, [base, status, page, q, mode]);
   useEffect(() => {
     if (selected && !dialog.current.open) dialog.current.showModal();
     if (!selected && dialog.current.open) dialog.current.close();
@@ -71,7 +76,11 @@ export default function OperationsDashboard({ edition, timezone }) {
             aria-pressed={mode === m}
             onClick={() => setMode(m)}
           >
-            {title(m)}
+            {m === 'meetings'
+              ? 'Visits & notes'
+              : m === 'retailer feedback'
+                ? 'Optional retailer feedback'
+                : title(m)}
           </button>
         ))}
         <a className="button small secondary" href="/gate/" target="_blank" rel="noreferrer">
@@ -84,10 +93,10 @@ export default function OperationsDashboard({ edition, timezone }) {
             {[
               ['Currently inside', overview.attendance.inside],
               ['Registered delegates', overview.participants.delegates],
-              ['Live meetings', overview.meetings.live],
-              ['Completed meetings', overview.meetings.completed],
+              ['Captured visits', overview.meetings.completed],
+              ['Notes to add', overview.meetings.notes_pending || 0],
               ['Active passes', overview.passes.active],
-              ['Average meeting', `${Math.round(Number(overview.meetings.average_seconds || 0) / 60)} min`],
+              ['Service providers', overview.providers.total],
             ].map(([label, value]) => (
               <article key={label}>
                 <strong>{value}</strong>
@@ -100,7 +109,6 @@ export default function OperationsDashboard({ edition, timezone }) {
             <div className="ops-stats ops-secondary-stats">
               {[
                 ['Provider representatives', overview.participants.representatives],
-                ['Service providers', overview.providers.total],
                 ['Unique attendees', overview.attendance.unique_attendees],
                 ['Checked out', overview.attendance.checked_out],
                 ['Yet to arrive', overview.attendance.yet_to_arrive],
@@ -215,7 +223,7 @@ export default function OperationsDashboard({ edition, timezone }) {
                 <option value="">All statuses</option>
                 {['in_progress', 'completed', 'cancelled'].map((s) => (
                   <option key={s} value={s}>
-                    {title(s)}
+                    {s === 'completed' ? 'Captured' : s === 'in_progress' ? 'Earlier open records' : title(s)}
                   </option>
                 ))}
               </select>
@@ -236,7 +244,7 @@ export default function OperationsDashboard({ edition, timezone }) {
             <table>
               <thead>
                 <tr>
-                  {['Delegate', 'Company', 'Provider', 'Booth', 'Status', 'Started', 'Rating', 'Details'].map(
+                  {['Delegate', 'Company', 'Provider', 'Booth', 'Status', 'Captured', 'Notes', 'Details'].map(
                     (t) => (
                       <th key={t}>{t}</th>
                     ),
@@ -250,9 +258,15 @@ export default function OperationsDashboard({ edition, timezone }) {
                     <td>{m.company}</td>
                     <td>{m.provider}</td>
                     <td>{m.booth_code}</td>
-                    <td>{title(m.status)}</td>
+                    <td>
+                      {m.status === 'completed'
+                        ? 'Captured'
+                        : m.status === 'in_progress'
+                          ? 'Earlier open record'
+                          : title(m.status)}
+                    </td>
                     <td>{time(m.started_at)}</td>
-                    <td>{m.rating ? `${m.rating}/5` : '—'}</td>
+                    <td>{m.notes?.trim() ? 'Notes saved' : 'No notes yet'}</td>
                     <td>
                       <button
                         className="button small secondary"
@@ -274,7 +288,7 @@ export default function OperationsDashboard({ edition, timezone }) {
             </table>
           </div>
           <div className="ops-pagination">
-            <span>{rows.total} meetings</span>
+            <span>{rows.total} visit records</span>
             <button className="button small secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
               Previous
             </button>
@@ -304,89 +318,90 @@ export default function OperationsDashboard({ edition, timezone }) {
               {selected.full_name} · {selected.provider}
             </h2>
             <p>
-              Booth {selected.booth_code} · {title(selected.status)} · Operator {selected.operator}
+              Booth {selected.booth_code} /{' '}
+              {selected.status === 'completed' ? 'Captured' : title(selected.status)} / Operator{' '}
+              {selected.operator}
             </p>
-            <p>
-              {time(selected.started_at)} → {time(selected.ended_at)}
-            </p>
-            <p>
-              Outcome: {selected.outcome || 'Not recorded'} · Rating: {selected.rating || 'Not recorded'}
-            </p>
+            <p>Captured at {time(selected.started_at)}</p>
             <p>Notes: {selected.notes || '—'}</p>
-            <p>Follow-up: {selected.follow_up || '—'}</p>
-            <h3>Administrative correction</h3>
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                const form = e.currentTarget,
-                  d = new FormData(form);
-                setBusy(true);
-                setError('');
-                try {
-                  if (selected.status === 'in_progress')
-                    await api(`${base}/meetings/${selected.id}/complete`, {
-                      method: 'POST',
-                      body: JSON.stringify({
-                        request_key: crypto.randomUUID(),
-                        cancel: d.get('action') === 'cancel',
-                        reason: d.get('reason'),
-                      }),
-                    });
-                  else
-                    await api(`${base}/meetings/${selected.id}/correction`, {
-                      method: 'PUT',
-                      body: JSON.stringify({
-                        status: d.get('action') === 'cancel' ? 'cancelled' : undefined,
-                        reason: d.get('reason'),
-                        feedback: { notes: d.get('notes'), follow_up: d.get('follow_up') },
-                      }),
-                    });
-                  setSelected(null);
-                  await load();
-                } catch (err) {
-                  setError(err.message);
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              <fieldset disabled={busy}>
-                <label>
-                  Action
-                  <select name="action">
-                    <option value="update">
-                      {selected.status === 'in_progress' ? 'Complete meeting' : 'Correct notes'}
-                    </option>
-                    <option value="cancel">Cancel meeting</option>
-                  </select>
-                </label>
-                {selected.status !== 'in_progress' && (
-                  <>
-                    <label>
-                      Notes
-                      <textarea name="notes" defaultValue={selected.notes || ''} maxLength={4000} />
-                    </label>
-                    <label>
-                      Follow-up
-                      <textarea name="follow_up" defaultValue={selected.follow_up || ''} maxLength={4000} />
-                    </label>
-                  </>
-                )}
-                <label>
-                  Reason
-                  <input name="reason" required maxLength={1000} />
-                </label>
-                <button className="button small">Save correction</button>
-              </fieldset>
-            </form>
-            <h3>Meeting activity history</h3>
-            <div className="ops-notes">
-              {history.map((h) => (
-                <p key={h.id}>
-                  {time(h.created_at)} · {title(h.action)} · {h.reason}
-                </p>
-              ))}
-            </div>
+            <>{selected.follow_up && <p>Follow-up: {selected.follow_up}</p>}</>
+            <details>
+              <summary>Administrative correction</summary>
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const form = e.currentTarget,
+                    d = new FormData(form);
+                  setBusy(true);
+                  setError('');
+                  try {
+                    if (selected.status === 'in_progress')
+                      await api(`${base}/meetings/${selected.id}/complete`, {
+                        method: 'POST',
+                        body: JSON.stringify({
+                          request_key: crypto.randomUUID(),
+                          cancel: d.get('action') === 'cancel',
+                          reason: d.get('reason'),
+                        }),
+                      });
+                    else
+                      await api(`${base}/meetings/${selected.id}/correction`, {
+                        method: 'PUT',
+                        body: JSON.stringify({
+                          status: d.get('action') === 'cancel' ? 'cancelled' : undefined,
+                          reason: d.get('reason'),
+                          feedback: { notes: d.get('notes'), follow_up: d.get('follow_up') },
+                        }),
+                      });
+                    setSelected(null);
+                    await load();
+                  } catch (err) {
+                    setError(err.message);
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                <fieldset disabled={busy}>
+                  <label>
+                    Action
+                    <select name="action">
+                      <option value="update">
+                        {selected.status === 'in_progress' ? 'Complete meeting' : 'Correct notes'}
+                      </option>
+                      <option value="cancel">Cancel meeting</option>
+                    </select>
+                  </label>
+                  {selected.status !== 'in_progress' && (
+                    <>
+                      <label>
+                        Notes
+                        <textarea name="notes" defaultValue={selected.notes || ''} maxLength={4000} />
+                      </label>
+                      <label>
+                        Follow-up
+                        <textarea name="follow_up" defaultValue={selected.follow_up || ''} maxLength={4000} />
+                      </label>
+                    </>
+                  )}
+                  <label>
+                    Reason
+                    <input name="reason" required maxLength={1000} />
+                  </label>
+                  <button className="button small">Save correction</button>
+                </fieldset>
+              </form>
+            </details>
+            <details>
+              <summary>Activity history</summary>
+              <div className="ops-notes">
+                {history.map((h) => (
+                  <p key={h.id}>
+                    {time(h.created_at)} · {title(h.action)} · {h.reason}
+                  </p>
+                ))}
+              </div>
+            </details>
             {error && <p role="alert">{error}</p>}
             <button className="button small secondary" onClick={() => setSelected(null)}>
               Close

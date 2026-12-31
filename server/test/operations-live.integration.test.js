@@ -8,7 +8,7 @@ import { config } from '../src/config.js';
 import { pool, query } from '../src/db.js';
 import { operationsPool, operationsQuery as sql, withOperationsConnection } from '../src/operations/db.js';
 import { issueIndividualPass, resolvePass } from '../src/operations/passes.js';
-import { startMeeting, completeMeeting } from '../src/operations/meetings.js';
+import { startMeeting, completeMeeting, captureVisit } from '../src/operations/meetings.js';
 import { recordAttendance } from '../src/operations/attendance.js';
 const uuid = () => crypto.randomUUID();
 test(
@@ -167,6 +167,11 @@ test(
           200,
         );
       const csrf = (await operatorA.get('/api/ops/provider/session')).body.csrfToken;
+      assert.equal((await operatorA.get('/api/provider/session')).body.operationsReady, true);
+      await sql('UPDATE ops_operator_memberships SET is_active=0 WHERE id=?', [memberships[0]]);
+      assert.equal((await operatorA.get('/api/provider/session')).body.operationsReady, false);
+      await sql('UPDATE ops_operator_memberships SET is_active=1 WHERE id=?', [memberships[0]]);
+
       const preview = await operatorA
         .post('/api/ops/provider/meetings/preview')
         .set('X-CSRF-Token', csrf)
@@ -302,8 +307,99 @@ test(
         }),
         { status: 422 },
       );
+      // Single-scan captures are final immediately, without start/end or capacity occupancy.
+      const fresh = await sql(
+        "INSERT INTO ops_participants(public_id,event_id,full_name,company,approval_status) VALUES (?,?,'Single scan delegate','Capture company','approved')",
+        [uuid(), events[0]],
+      );
+      delegates.push(fresh.insertId);
+      const capturedPass = await issueIndividualPass(events[0], fresh.insertId, actor);
+      const capture = (requestKey = uuid()) =>
+        captureVisit({
+          eventId: events[0],
+          actor: providerActor(0),
+          membershipId: memberships[0],
+          credential: capturedPass.token,
+          requestKey,
+        });
+      const captured = await Promise.all([capture(), capture()]);
+      assert.equal(captured[0].meeting_id, captured[1].meeting_id);
+      assert.deepEqual(captured.map((r) => r.result).sort(), ['already_captured', 'captured']);
+      const [record] = await sql('SELECT status,duration_seconds,ended_at FROM ops_meetings WHERE id=?', [
+        captured[0].meeting_id,
+      ]);
+      assert.equal(record.status, 'completed');
+      assert.equal(record.duration_seconds, 0);
+      assert.ok(record.ended_at);
+      assert.equal(
+        (await sql('SELECT is_inside FROM ops_presence WHERE participant_id=?', [fresh.insertId]))[0]
+          .is_inside,
+        1,
+      );
+      assert.equal(
+        (await sql('SELECT COUNT(*) AS n FROM ops_meetings WHERE participant_id=?', [fresh.insertId]))[0].n,
+        1,
+      );
+      await finish(0, captured[0].meeting_id, { notes: 'Single scan follow-up' });
+      assert.equal((await capture()).notes, 'Single scan follow-up');
+      const httpCapture = await operatorA
+        .post('/api/ops/provider/meetings/capture')
+        .set('X-CSRF-Token', csrf)
+        .send({
+          event_id: events[0],
+          membership_id: memberships[0],
+          credential: capturedPass.token,
+          request_key: uuid(),
+        });
+      assert.equal(httpCapture.status, 200, JSON.stringify(httpCapture.body));
+      assert.equal(httpCapture.body.meeting_id, captured[0].meeting_id);
+      const adminAgent = request.agent(app);
+      assert.equal(
+        (
+          await adminAgent
+            .post('/api/admin/login')
+            .send({ email: `administrator-${suffix}@example.invalid`, password: 'Isolated-live-test-2027!' })
+        ).status,
+        200,
+      );
+      const overview = (await adminAgent.get(`/api/ops/admin/editions/${events[0]}/overview`)).body;
+      const [expectedNotes] = await sql(
+        "SELECT COUNT(*) AS n FROM ops_meetings WHERE event_id=? AND status='completed' AND TRIM(COALESCE(notes,''))=''",
+        [events[0]],
+      );
+      assert.equal(Number(overview.meetings.notes_pending), Number(expectedNotes.n));
+      const activity = (await adminAgent.get(`/api/ops/admin/participants/${fresh.insertId}/activity`)).body;
+      assert.equal(activity.meetings[0].notes, 'Single scan follow-up');
+      assert.equal(activity.providers_visited, 1);
+      const providerCounts = (
+        await operatorA.get(`/api/ops/provider/editions/${events[0]}/companies/${organisations[0]}/meetings`)
+      ).body.totals;
+      assert.ok(
+        providerCounts.some((t) => t.status === 'completed' && Number.isFinite(Number(t.notes_pending))),
+      );
+
+      await assert.rejects(
+        captureVisit({
+          eventId: events[0],
+          actor: providerActor(0),
+          membershipId: memberships[0],
+          credential: repPass.token,
+          requestKey: uuid(),
+        }),
+        { status: 422 },
+      );
       await sql("UPDATE ops_passes SET status='revoked' WHERE id=?", [passes[3].id]);
       await assert.rejects(gateScan(3, 'in'), { status: 403 });
+      await assert.rejects(
+        captureVisit({
+          eventId: events[0],
+          actor: providerActor(0),
+          membershipId: memberships[0],
+          credential: passes[3].token,
+          requestKey: uuid(),
+        }),
+        { status: 403 },
+      );
       await sql(
         'UPDATE ops_event_days SET closes_at=UTC_TIMESTAMP()-INTERVAL 1 HOUR,opens_at=UTC_TIMESTAMP()-INTERVAL 2 HOUR WHERE event_id=?',
         [events[0]],

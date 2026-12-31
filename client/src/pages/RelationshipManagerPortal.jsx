@@ -93,7 +93,7 @@ export default function RelationshipManagerPortal() {
           setAccess('ready');
           setError('');
           setEditions(r);
-          setEdition(String(r[0]?.id || ''));
+          setEdition(String((r.find((row) => row.status === 'open' && row.ops_enabled) || r[0])?.id || ''));
         }
       })
       .catch((e) => {
@@ -107,6 +107,7 @@ export default function RelationshipManagerPortal() {
     };
   }, [failure, retry]);
   useEffect(() => {
+    if (section !== 'delegates') return;
     let active = true;
     const update = () => {
       if (edition && access === 'ready') {
@@ -133,7 +134,7 @@ export default function RelationshipManagerPortal() {
       clearTimeout(timer);
       clearInterval(poll);
     };
-  }, [edition, page, q, access, failure]);
+  }, [edition, page, q, access, failure, section]);
   useEffect(() => {
     if (!dialog.current) return;
     if (selected && !dialog.current.open) dialog.current.showModal();
@@ -330,9 +331,6 @@ export default function RelationshipManagerPortal() {
                   <div className="rm-engagement">
                     <span>
                       <strong>{row.providers_visited || 0}</strong> providers visited
-                    </span>
-                    <span>
-                      <strong>{row.active_meetings || 0}</strong> active meetings
                     </span>
                   </div>
                   <div className="rm-contact">

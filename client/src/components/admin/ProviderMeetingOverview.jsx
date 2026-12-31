@@ -4,8 +4,6 @@ import DetailsPopup from './DetailsPopup.jsx';
 import './provider-meeting-overview.css';
 const when = (value) =>
   value ? `${new Date(value).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST` : '—';
-const duration = (row) =>
-  `${Math.floor(Number(row.duration_seconds) / 60)}m ${Number(row.duration_seconds) % 60}s`;
 const includes = (row, search) =>
   [row.full_name, row.company, row.email, row.phone].some((value) =>
     String(value || '')
@@ -56,17 +54,12 @@ export default function ProviderMeetingOverview({ account }) {
     setSearch('');
     setPage(1);
   }
-  const active = meetings.filter((row) => !row.ended_at),
-    completed = meetings.filter((row) => row.ended_at),
-    pending = completed.filter((row) => !row.feedback_at),
-    rated = completed.filter((row) => row.rating != null);
+  const completed = meetings.filter((row) => row.ended_at),
+    pending = completed.filter((row) => !row.feedback?.trim());
   const latest = meetings.reduce(
     (result, row) => (!result || Number(row.id) > Number(result.id) ? row : result),
     null,
   );
-  const average = rated.length
-    ? `${(rated.reduce((sum, row) => sum + Number(row.rating), 0) / rated.length).toFixed(1)}/5`
-    : 'Not rated';
   const rows =
     tab === 'visitors'
       ? leads.filter((row) => includes(row, search))
@@ -79,8 +72,8 @@ export default function ProviderMeetingOverview({ account }) {
                 : filter === 'ended'
                   ? Boolean(row.ended_at)
                   : filter === 'pending'
-                    ? Boolean(row.ended_at && !row.feedback_at)
-                    : row.rating != null)),
+                    ? Boolean(row.ended_at && !row.feedback?.trim())
+                    : Boolean(row.feedback?.trim()))),
         );
   const pages = Math.max(1, Math.ceil(rows.length / 8)),
     currentPage = Math.min(page, pages),
@@ -146,9 +139,9 @@ export default function ProviderMeetingOverview({ account }) {
                 <div className="provider-admin-stats">
                   {[
                     ['Visitors', leads.length, 'visitors', 'all'],
-                    ['Active meetings', active.length, 'meetings', 'active'],
-                    ['Completed', completed.length, 'meetings', 'ended'],
-                    ['Feedback pending', pending.length, 'meetings', 'pending'],
+                    ['Captured visits', completed.length, 'meetings', 'ended'],
+                    ['With notes', completed.length - pending.length, 'meetings', 'saved'],
+                    ['Notes to add', pending.length, 'meetings', 'pending'],
                   ].map(([label, value, next, status]) => (
                     <button key={label} onClick={() => navigate(next, status)}>
                       <span>{label}</span>
@@ -158,12 +151,7 @@ export default function ProviderMeetingOverview({ account }) {
                 </div>
                 <div className="provider-admin-summary">
                   <div>
-                    <span>Average meeting rating</span>
-                    <strong>{average}</strong>
-                    <small>{rated.length} rated meeting(s)</small>
-                  </div>
-                  <div>
-                    <span>Latest meeting</span>
+                    <span>Latest visitor</span>
                     <strong>{latest?.full_name || 'No meetings yet'}</strong>
                     <small>
                       {latest ? when(latest.started_at) : 'Meetings appear after the first scan.'}
@@ -171,8 +159,7 @@ export default function ProviderMeetingOverview({ account }) {
                   </div>
                 </div>
                 <p className="provider-admin-hint">
-                  Select a card to view its records. Open meeting details to see feedback and contact
-                  information.
+                  Select a card to view its records. Open visit details to see notes and contact information.
                 </p>
               </>
             ) : (
@@ -200,9 +187,9 @@ export default function ProviderMeetingOverview({ account }) {
                         }}
                       >
                         <option value="all">All meetings</option>
-                        <option value="active">Active</option>
-                        <option value="ended">Completed</option>
-                        <option value="pending">Feedback pending</option>
+                        <option value="active">Earlier open records</option>
+                        <option value="ended">Captured visits</option>
+                        <option value="pending">Notes to add</option>
                         <option value="rated">Rated</option>
                       </select>
                     </label>
@@ -220,7 +207,7 @@ export default function ProviderMeetingOverview({ account }) {
                       <tr>
                         {(tab === 'visitors'
                           ? ['Retailer', 'Company', 'Shared at', 'Details']
-                          : ['Retailer', 'Company', 'Status', 'Duration', 'Rating', 'Details']
+                          : ['Retailer', 'Company', 'Captured', 'Notes', 'Details']
                         ).map((label) => (
                           <th key={label}>{label}</th>
                         ))}
@@ -235,13 +222,8 @@ export default function ProviderMeetingOverview({ account }) {
                             <td>{when(row.consented_at)}</td>
                           ) : (
                             <>
-                              <td>
-                                <span className={`provider-admin-status ${row.ended_at ? '' : 'is-active'}`}>
-                                  {row.ended_at ? 'Completed' : 'Active'}
-                                </span>
-                              </td>
-                              <td>{duration(row)}</td>
-                              <td>{row.rating == null ? 'Not rated' : `${row.rating}/5 ★`}</td>
+                              <td>{when(row.started_at)}</td>
+                              <td>{row.feedback?.trim() ? 'Notes saved' : 'No notes yet'}</td>
                             </>
                           )}
                           <td>
@@ -257,19 +239,17 @@ export default function ProviderMeetingOverview({ account }) {
                                   ...(tab === 'visitors'
                                     ? [
                                         ['Shared at', when(row.consented_at)],
-                                        ['Latest retailer feedback', row.notes],
+                                        ['Latest meeting notes', row.notes],
                                       ]
                                     : [
                                         ['Status', row.ended_at ? 'Completed' : 'Active'],
                                         ['Started', when(row.started_at)],
                                         ['Ended', when(row.ended_at)],
-                                        ['Duration', duration(row)],
-                                        ['Rating', row.rating == null ? 'Not rated' : `${row.rating}/5`],
                                         [
-                                          'Meeting feedback',
-                                          row.feedback || (row.ended_at ? 'Feedback pending' : 'In progress'),
+                                          'Meeting notes',
+                                          row.feedback || (row.ended_at ? 'Notes to add' : 'In progress'),
                                         ],
-                                        ['Feedback saved', when(row.feedback_at)],
+                                        ['Notes saved', when(row.feedback_at)],
                                       ]),
                                 ]}
                               />

@@ -2,9 +2,12 @@ import ProviderMeetings from '../components/ProviderMeetings.jsx';
 import { useEffect, useRef, useState } from 'react';
 import jsQR from 'jsqr';
 import { api } from '../api.js';
+import { useNavigate } from 'react-router-dom';
 import './ProviderPortal.css';
 import './provider-workspace.css';
 export default function ProviderPortal() {
+  const routerNavigate = useNavigate();
+  const accountView = new URLSearchParams(window.location.search).get('section') === 'account';
   const [user, setUser] = useState(null),
     [loading, setLoading] = useState(true),
     [leads, setLeads] = useState([]),
@@ -16,7 +19,7 @@ export default function ProviderPortal() {
     [meetingResult, setMeetingResult] = useState(null),
     [search, setSearch] = useState(''),
     [leadPage, setLeadPage] = useState(1),
-    [section, setSection] = useState('overview');
+    [section, setSection] = useState(accountView ? 'profile' : 'overview');
   const scanRequest = useRef(null);
   const leadDialog = useRef(null);
   useEffect(() => {
@@ -34,17 +37,23 @@ export default function ProviderPortal() {
     mounted.current = true;
     api('/provider/session')
       .then((u) => {
+        if (u.operationsReady && !accountView) {
+          routerNavigate('/provider/operations/', { replace: true });
+          return;
+        }
         setUser(u);
-        return load();
+        if (!u.operationsReady) return load();
       })
-      .catch(() => {})
+      .catch((e) => {
+        if (e.status !== 401) setError(e.message);
+      })
       .finally(() => setLoading(false));
     return () => {
       mounted.current = false;
       stream.current?.getTracks().forEach((t) => t.stop());
       cancelAnimationFrame(frame.current);
     };
-  }, []);
+  }, [accountView, routerNavigate]);
   function stop() {
     stream.current?.getTracks().forEach((t) => t.stop());
     stream.current = null;
@@ -67,6 +76,7 @@ export default function ProviderPortal() {
         body: JSON.stringify({
           ...(manual ? { pass_number: value } : { value }),
           consent: true,
+          capture_only: true,
           request_id: scanRequest.current.id,
         }),
       });
@@ -181,8 +191,13 @@ export default function ProviderPortal() {
                 method: 'POST',
                 body: JSON.stringify(Object.fromEntries(new FormData(e.currentTarget))),
               });
-              setUser(await api('/provider/session'));
-              await load();
+              const u = await api('/provider/session');
+              if (u.operationsReady && !accountView) {
+                routerNavigate('/provider/operations/', { replace: true });
+                return;
+              }
+              setUser(u);
+              if (!u.operationsReady) await load();
             } catch (err) {
               setError(err.message);
             } finally {
@@ -227,13 +242,16 @@ export default function ProviderPortal() {
         </p>
         <nav aria-label="Provider dashboard">
           {user.eventOperations && <a href="/provider/operations/">Event operations</a>}
-          {[
-            ['overview', 'Overview'],
-            ['scan', 'Scan visitor'],
-            ['leads', 'My leads'],
-            ['notes', 'Take notes'],
-            ['profile', 'My profile'],
-          ].map(([key, label]) => (
+          {(user.operationsReady
+            ? [['profile', 'My account']]
+            : [
+                ['overview', 'Overview'],
+                ['scan', 'Scan visitor'],
+                ['leads', 'My leads'],
+                ['notes', 'Take notes'],
+                ['profile', 'My profile'],
+              ]
+          ).map(([key, label]) => (
             <button
               key={key}
               disabled={busy}
@@ -274,19 +292,19 @@ export default function ProviderPortal() {
           </p>
         )}
         {message && <p role="status">{message}</p>}
-        <ProviderMeetings
-          result={meetingResult}
-          onSaved={load}
-          section={section}
-          leadCount={leads.length}
-          onNavigate={navigate}
-        />
+        {!user.operationsReady && (
+          <ProviderMeetings
+            result={meetingResult}
+            onSaved={load}
+            section={section}
+            leadCount={leads.length}
+            onNavigate={navigate}
+          />
+        )}
         {section === 'scan' && (
           <section>
-            <h2>Scan pass to start or end a meeting</h2>
-            <p>
-              Ask permission before scanning. Scanning saves the visitor’s contact details for your company.
-            </p>
+            <h2>Scan once to capture a visit</h2>
+            <p>Scan once, then take notes. Scanning saves the visitor’s contact details for your company.</p>
             <video
               ref={video}
               autoPlay

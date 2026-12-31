@@ -15,7 +15,11 @@ export async function meetingsFor(db, user) {
   return rows;
 }
 
-export async function meetingChange(db, user, { requestId, passId, contact, meetingId }) {
+export async function meetingChange(
+  db,
+  user,
+  { requestId, passId, contact, meetingId, captureOnly = false },
+) {
   if (typeof requestId !== 'string' || !/^[a-f0-9-]{36}$/i.test(requestId))
     fail('Reload the page and try again.', 422);
   await db.beginTransaction();
@@ -72,20 +76,36 @@ export async function meetingChange(db, user, { requestId, passId, contact, meet
           'SELECT id FROM provider_leads WHERE booth_code=? AND event_year=? AND company_key=? AND pass_id=? FOR UPDATE',
           [...scope(user), passId],
         );
-        const [[active]] = await db.execute(
-          'SELECT id FROM provider_meetings WHERE lead_id=? AND ended_at IS NULL FOR UPDATE',
-          [lead.id],
-        );
-        if (active) {
-          id = active.id;
+        if (captureOnly) {
+          const [[existing]] = await db.execute(
+            'SELECT id FROM provider_meetings WHERE lead_id=? ORDER BY id DESC LIMIT 1 FOR UPDATE',
+            [lead.id],
+          );
+          if (existing) id = existing.id;
+          else {
+            const [made] = await db.execute(
+              'INSERT INTO provider_meetings(lead_id,started_by,started_at,ended_at,ended_by) VALUES (?,?,NOW(3),NOW(3),?)',
+              [lead.id, user.id, user.id],
+            );
+            id = made.insertId;
+          }
           action = 'ended';
         } else {
-          const [created] = await db.execute(
-            'INSERT INTO provider_meetings (lead_id,started_by) VALUES (?,?)',
-            [lead.id, user.id],
+          const [[active]] = await db.execute(
+            'SELECT id FROM provider_meetings WHERE lead_id=? AND ended_at IS NULL FOR UPDATE',
+            [lead.id],
           );
-          id = created.insertId;
-          action = 'started';
+          if (active) {
+            id = active.id;
+            action = 'ended';
+          } else {
+            const [created] = await db.execute(
+              'INSERT INTO provider_meetings (lead_id,started_by) VALUES (?,?)',
+              [lead.id, user.id],
+            );
+            id = created.insertId;
+            action = 'started';
+          }
         }
       }
       if (action === 'ended')

@@ -114,6 +114,69 @@ export async function startMeeting({ eventId, actor, membershipId, credential, r
     },
   );
 }
+// A captured booth visit has no measured meeting duration. Re-scans reopen its notes.
+export async function captureVisit({ eventId, actor, membershipId, credential, requestKey }) {
+  return operation(
+    eventId,
+    actor,
+    'capture_visit',
+    requestKey,
+    { membership_id: Number(membershipId), credential },
+    async (db, edition) => {
+      const membership = await operatorAccess(db, actor, membershipId, eventId),
+        localActor = { ...actor, membershipId: membership.id };
+      const { participant } = await resolvePass(db, eventId, credential, { allowManual: true, lock: true });
+      if (participant.category !== 'delegate') fail(422, 'Scan a delegate pass.');
+      const attendance = await movement(db, edition, participant, localActor, 'in', { source: 'booth' });
+      const [active] = await db.execute(
+        "SELECT * FROM ops_meetings WHERE event_id=? AND participant_id=? AND status='in_progress' FOR UPDATE",
+        [eventId, participant.id],
+      );
+      for (const old of active)
+        await close(
+          db,
+          edition,
+          localActor,
+          old,
+          'auto_completed',
+          'Visit captured using the single-scan workflow.',
+        );
+      const [[existing]] = await db.execute(
+        "SELECT id,notes FROM ops_meetings WHERE event_id=? AND participant_id=? AND organisation_id=? AND status='completed' ORDER BY id DESC LIMIT 1 FOR UPDATE",
+        [eventId, participant.id, membership.organisation_id],
+      );
+      let meetingId = existing?.id;
+      if (!meetingId) {
+        const [made] = await db.execute(
+          "INSERT INTO ops_meetings(event_id,participant_id,organisation_id,allocation_id,operator_membership_id,status,started_at,ended_at,duration_seconds) VALUES (?,?,?,?,?,'completed',?,?,0)",
+          [
+            eventId,
+            participant.id,
+            membership.organisation_id,
+            membership.allocation_id,
+            membership.id,
+            edition.operation_now,
+            edition.operation_now,
+          ],
+        );
+        meetingId = made.insertId;
+        await history(db, localActor, meetingId, 'visit_captured', null, {
+          duration_measured: false,
+          attendance_result: attendance.result,
+        });
+      }
+      return {
+        meeting_id: meetingId,
+        status: 'completed',
+        result: existing ? 'already_captured' : 'captured',
+        full_name: participant.full_name,
+        company: participant.company,
+        notes: existing?.notes || '',
+        attendance: attendance.result,
+      };
+    },
+  );
+}
 export function feedbackInput(input, allowedOutcomes = outcomeOptions) {
   const result = {};
   if (input.outcome !== undefined) {
