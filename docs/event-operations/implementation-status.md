@@ -81,3 +81,11 @@ Opening /relationship-manager without a valid session now redirects to /relation
 The RM login now has India Forum branding, password visibility, reset link and submitting/error states. The dashboard uses responsive delegate cards with photos/initials, attendance, meeting counts, phone/email links, search and pagination. Delegate popups separate Profile, Attendance & meetings, and Notes & follow-ups; provider tables adapt into labelled cards on phones. No schema migration or production changes.
 
 Verified using the isolated local RM demo account: logged-out redirect, successful sign-in, delegate profile tabs, provider directory and logout. Checked phone widths 320/390 and desktop 1280; no horizontal page overflow at 320 or 1280. Lint and production build passed. API session-status/CSRF test and existing RM permissions/profile/assignment integration tests passed (3 tests). Preview uses only the isolated operations test database; notification workers were not started.
+
+## Service provider notes and dashboard refresh (local update)
+
+Both provider portals now offer Take notes instead of rating/feedback controls. Provider meeting tables and overview no longer display rating summaries. Completing a meeting opens a notes-only popup; saving closes it and the note can be reopened. Notes remain in the existing organiser-visible meeting/lead fields; historical ratings and old feedback records are retained. The legacy API now offers PUT /provider/meetings/:id/notes and accepts notes without a rating, preserving historical ratings when omitted. The older feedback endpoint remains compatible. No database migration.
+
+Both workspaces have a light branded sidebar, compact phone navigation, clear overview cards and labelled meeting cards on phones. Existing scans, attendance, meeting start/end, representatives, company profiles and reports remain available.
+
+Validation: lint and production build passed; full isolated regression suite 108 passed, 4 skipped. Added notes-only/preserved-rating/isolation validation tests and real operations completion with notes. Browser checked synthetic provider sign-in, phone layout, completed meeting notes, save auto-close and reopening saved text; no horizontal page overflow at 320 or 1280 pixels. Only isolated synthetic demo data was edited. Not deployed.

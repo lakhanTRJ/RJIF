@@ -231,7 +231,25 @@ test(
         ).status,
         200,
       );
-      for (const rating of [undefined, null, 0, 6, 2.5, '5']) {
+      assert.equal(
+        (
+          await a
+            .put(`/api/provider/meetings/${ending.body.meeting.id}/notes`)
+            .set('X-CSRF-Token', ac)
+            .send({ notes: 'Interested in CRM; follow up next week.' })
+        ).status,
+        200,
+      );
+      assert.equal(
+        (
+          await b
+            .put(`/api/provider/meetings/${ending.body.meeting.id}/notes`)
+            .set('X-CSRF-Token', (await b.get('/api/provider/session')).body.csrfToken)
+            .send({ notes: 'Not my meeting' })
+        ).status,
+        404,
+      );
+      for (const rating of [null, 0, 6, 2.5, '5']) {
         assert.equal(
           (
             await a

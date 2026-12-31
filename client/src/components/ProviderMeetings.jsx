@@ -73,15 +73,11 @@ export default function ProviderMeetings({ result, onSaved, section, leadCount, 
   }
   const active = meetings.filter((row) => !row.ended_at);
   const completed = meetings.filter((row) => row.ended_at);
-  const pending = completed.filter((row) => !row.feedback_at);
-  const rated = completed.filter((row) => row.rating != null);
-  const average = rated.length
-    ? (rated.reduce((sum, row) => sum + Number(row.rating), 0) / rated.length).toFixed(1)
-    : '—';
+  const pending = completed.filter((row) => !row.feedback?.trim());
   const filtered = completed.filter(
     (row) =>
       `${row.full_name} ${row.company}`.toLowerCase().includes(search.toLowerCase()) &&
-      (filter === 'all' || (filter === 'pending' ? !row.feedback_at : row.rating != null)),
+      (filter === 'all' || (filter === 'pending' ? !row.feedback?.trim() : Boolean(row.feedback?.trim()))),
   );
   const pages = Math.max(1, Math.ceil(filtered.length / 8)),
     currentPage = Math.min(page, pages);
@@ -132,7 +128,7 @@ export default function ProviderMeetings({ result, onSaved, section, leadCount, 
   );
   return (
     <>
-      {['overview', 'scan', 'feedback'].includes(section) && (
+      {['overview', 'scan', 'notes'].includes(section) && (
         <>
           {syncError && (
             <p role="alert" className="provider-error">
@@ -153,8 +149,8 @@ export default function ProviderMeetings({ result, onSaved, section, leadCount, 
             {[
               ['My leads', leadCount, 'leads'],
               ['Active meetings', active.length, 'scan'],
-              ['Completed meetings', completed.length, 'feedback'],
-              ['Feedback pending', pending.length, 'feedback'],
+              ['Completed meetings', completed.length, 'notes'],
+              ['Notes to add', pending.length, 'notes'],
             ].map(([label, count, target]) => (
               <button className="provider-stat" key={label} onClick={() => onNavigate(target)}>
                 <span>{label}</span>
@@ -169,15 +165,9 @@ export default function ProviderMeetings({ result, onSaved, section, leadCount, 
             </div>
             {activeCards}
             <div className="provider-overview-footer">
-              <span>
-                Average meeting rating:{' '}
-                <strong>
-                  {average}
-                  {rated.length ? '/5' : ''}
-                </strong>
-              </span>
-              <button className="provider-secondary" onClick={() => onNavigate('feedback')}>
-                View feedback
+              <span>Keep meeting notes and follow-ups together.</span>
+              <button className="provider-secondary" onClick={() => onNavigate('notes')}>
+                Take notes
               </button>
             </div>
           </section>
@@ -192,15 +182,12 @@ export default function ProviderMeetings({ result, onSaved, section, leadCount, 
           {activeCards}
         </section>
       )}
-      {section === 'feedback' && (
+      {section === 'notes' && (
         <section className="provider-meetings">
           <div className="provider-section-heading">
             <div>
-              <h2>Meeting feedback</h2>
-              <p>
-                {pending.length} pending · Average rating {average}
-                {rated.length ? '/5' : ''}
-              </p>
+              <h2>Meeting notes</h2>
+              <p>{pending.length} meetings without notes</p>
             </div>
             <a className="provider-download" href="/api/provider/meetings.xlsx">
               Download Excel
@@ -228,8 +215,8 @@ export default function ProviderMeetings({ result, onSaved, section, leadCount, 
                 }}
               >
                 <option value="all">All meetings</option>
-                <option value="pending">Feedback pending</option>
-                <option value="rated">Rated meetings</option>
+                <option value="pending">Notes to add</option>
+                <option value="saved">With notes</option>
               </select>
             </label>
           </div>
@@ -240,24 +227,22 @@ export default function ProviderMeetings({ result, onSaved, section, leadCount, 
                   <th>Retailer</th>
                   <th>Meeting ended</th>
                   <th>Duration</th>
-                  <th>Rating</th>
-                  <th>Feedback</th>
+                  <th>Notes</th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.slice((currentPage - 1) * 8, currentPage * 8).map((meeting) => (
                   <tr key={meeting.id}>
-                    <td>
+                    <td data-label="Retailer">
                       <strong>{meeting.full_name}</strong>
                       <small>{meeting.company}</small>
                     </td>
-                    <td>{when(meeting.ended_at)} IST</td>
-                    <td>
+                    <td data-label="Ended">{when(meeting.ended_at)} IST</td>
+                    <td data-label="Duration">
                       {Math.floor(Number(meeting.duration_seconds) / 60)}m{' '}
                       {Number(meeting.duration_seconds) % 60}s
                     </td>
-                    <td>{meeting.rating == null ? 'Not rated' : `${meeting.rating}/5 ★`}</td>
-                    <td>
+                    <td data-label="Notes">
                       <button
                         type="button"
                         onClick={() => {
@@ -265,7 +250,7 @@ export default function ProviderMeetings({ result, onSaved, section, leadCount, 
                           setSelected(meeting);
                         }}
                       >
-                        {meeting.feedback_at ? 'View / edit' : 'Add feedback'}
+                        {meeting.feedback?.trim() ? 'View / edit notes' : 'Take notes'}
                       </button>
                     </td>
                   </tr>
@@ -292,7 +277,7 @@ export default function ProviderMeetings({ result, onSaved, section, leadCount, 
       <dialog
         ref={dialog}
         className="provider-feedback-dialog"
-        aria-label="Meeting feedback"
+        aria-label="Take notes"
         onCancel={(event) => {
           if (busy) event.preventDefault();
           else setSelected(null);
@@ -305,17 +290,16 @@ export default function ProviderMeetings({ result, onSaved, section, leadCount, 
             onSubmit={async (event) => {
               event.preventDefault();
               const data = new FormData(event.currentTarget);
-              const feedback = data.get('feedback');
-              const rating = Number(data.get('rating'));
+              const notes = data.get('notes');
               setBusy(true);
               setError('');
               try {
-                await api(`/provider/meetings/${selected.id}/feedback`, {
+                await api(`/provider/meetings/${selected.id}/notes`, {
                   method: 'PUT',
-                  body: JSON.stringify({ feedback, rating }),
+                  body: JSON.stringify({ notes }),
                 });
                 setSelected(null);
-                setMessage('Meeting feedback saved and available to the organiser.');
+                setMessage('Notes saved and available to the organiser.');
                 await Promise.all([refresh(), onSaved()]);
               } catch (e) {
                 setError(e.message);
@@ -324,32 +308,14 @@ export default function ProviderMeetings({ result, onSaved, section, leadCount, 
               }
             }}
           >
-            <h2>Meeting feedback</h2>
+            <h2>Take notes</h2>
             <p>
               {selected.full_name} · {selected.company}
             </p>
-            <fieldset className="provider-rating">
-              <legend>Meeting rating</legend>
-              <p>1 = Poor · 5 = Excellent</p>
-              <div>
-                {[1, 2, 3, 4, 5].map((value) => (
-                  <label key={value}>
-                    <input
-                      type="radio"
-                      name="rating"
-                      value={value}
-                      required
-                      defaultChecked={Number(selected.rating) === value}
-                    />
-                    <span>{value} ★</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
             <label>
-              Retailer feedback
+              Meeting notes
               <textarea
-                name="feedback"
+                name="notes"
                 required
                 maxLength={2000}
                 defaultValue={selected.feedback || ''}
@@ -362,9 +328,9 @@ export default function ProviderMeetings({ result, onSaved, section, leadCount, 
                 {error}
               </p>
             )}
-            <button disabled={busy}>{busy ? 'Saving…' : 'Save feedback'}</button>
+            <button disabled={busy}>{busy ? 'Saving…' : 'Save notes'}</button>
             <button type="button" disabled={busy} onClick={() => setSelected(null)}>
-              Complete later
+              Add later
             </button>
           </form>
         )}

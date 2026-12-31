@@ -119,9 +119,10 @@ export async function meetingChange(db, user, { requestId, passId, contact, meet
 }
 
 export async function saveMeetingFeedback(db, user, id, value, rating) {
-  if (!Number.isInteger(rating) || rating < 1 || rating > 5) fail('Choose a rating from 1 to 5.', 422);
+  if (rating !== undefined && (!Number.isInteger(rating) || rating < 1 || rating > 5))
+    fail('Choose a rating from 1 to 5.', 422);
   if (typeof value !== 'string' || !value.trim() || value.trim().length > 2000)
-    fail('Enter feedback within 2000 characters.', 422);
+    fail('Enter notes within 2000 characters.', 422);
   await db.beginTransaction();
   try {
     await db.execute('SELECT code FROM service_booths WHERE code=? FOR UPDATE', [user.booth_code]);
@@ -130,10 +131,10 @@ export async function saveMeetingFeedback(db, user, id, value, rating) {
       [id, ...scope(user)],
     );
     if (!meeting) fail('Meeting not found.', 404);
-    if (!meeting.ended_at) fail('End the meeting before adding feedback.');
+    if (!meeting.ended_at) fail('End the meeting before adding notes.');
     await db.execute(
-      'UPDATE provider_meetings SET feedback=?,feedback_by=?,feedback_at=NOW(3),rating=? WHERE id=?',
-      [value.trim(), user.id, rating, id],
+      `UPDATE provider_meetings SET feedback=?,feedback_by=?,feedback_at=NOW(3)${rating === undefined ? '' : ',rating=?'} WHERE id=?`,
+      rating === undefined ? [value.trim(), user.id, id] : [value.trim(), user.id, rating, id],
     );
     await db.execute('UPDATE provider_leads SET notes=? WHERE id=?', [value.trim(), meeting.lead_id]);
     await db.commit();

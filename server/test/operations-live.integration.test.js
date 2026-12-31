@@ -232,7 +232,10 @@ test(
       );
       const repeat = await start(0, 2);
       assert.notEqual(repeat.meeting_id, occupancy.meeting_id);
-      await finish(0, repeat.meeting_id);
+      await finish(0, repeat.meeting_id, { notes: 'Send the catalogue after the event.' });
+      const [noted] = await sql('SELECT notes,rating FROM ops_meetings WHERE id=?', [repeat.meeting_id]);
+      assert.equal(noted.notes, 'Send the catalogue after the event.');
+      assert.equal(noted.rating, null);
       await finish(1, next.meeting_id);
       // Two devices share one account capacity even when booth capacity is unlimited.
       await sql('UPDATE ops_booth_allocations SET capacity=NULL WHERE id=?', [allocations[0]]);

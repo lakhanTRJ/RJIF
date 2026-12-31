@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import jsQR from 'jsqr';
 import { api } from '../api.js';
 import './ProviderPortal.css';
+import './provider-workspace.css';
 export default function ProviderPortal() {
   const [user, setUser] = useState(null),
     [loading, setLoading] = useState(true),
@@ -159,14 +160,15 @@ export default function ProviderPortal() {
     );
   if (!user)
     return (
-      <main className="provider-portal provider-login">
+      <main className="provider-portal provider-login provider-refresh">
         <img
           className="provider-login-logo"
-          src="/reference/2025/07/Logo.jpg"
+          src="/reference/2027/india-forum-pass-logo.png"
           alt="Retail Jeweller India Forum"
         />
-        <h1>Service provider login</h1>
-        <p>Use the booth login supplied by the organiser.</p>
+        <p className="provider-kicker">EXHIBITOR WORKSPACE</p>
+        <h1>Welcome back</h1>
+        <p>Sign in with the service provider account supplied by the organiser.</p>
         {error && <p role="alert">{error}</p>}
         {message && <p role="status">{message}</p>}
         <form
@@ -196,7 +198,10 @@ export default function ProviderPortal() {
             Password
             <input name="password" type="password" autoComplete="current-password" required />
           </label>
-          <button disabled={busy}>Log in</button>
+          <button disabled={busy}>{busy ? 'Signing in...' : 'Sign in to your booth'}</button>
+          <a className="provider-reset-link" href="/activate-account/">
+            Forgot password?
+          </a>
         </form>
       </main>
     );
@@ -208,10 +213,10 @@ export default function ProviderPortal() {
     ),
   );
   return (
-    <main className="provider-portal provider-dashboard">
+    <main className="provider-portal provider-dashboard provider-refresh">
       <aside className="provider-sidebar">
         <div className="provider-brand">
-          <img src="/reference/2025/07/Logo.jpg" alt="Retail Jeweller India Forum" />
+          <img src="/reference/2027/india-forum-pass-logo.png" alt="Retail Jeweller India Forum" />
           <span>Service provider</span>
         </div>
         <p className="provider-sidebar-company">
@@ -226,7 +231,7 @@ export default function ProviderPortal() {
             ['overview', 'Overview'],
             ['scan', 'Scan visitor'],
             ['leads', 'My leads'],
-            ['feedback', 'Feedback'],
+            ['notes', 'Take notes'],
             ['profile', 'My profile'],
           ].map(([key, label]) => (
             <button
@@ -250,10 +255,10 @@ export default function ProviderPortal() {
             <h1>
               {
                 {
-                  overview: 'Overview',
+                  overview: 'Your booth at a glance',
                   scan: 'Scan visitor',
                   leads: 'My leads',
-                  feedback: 'Feedback',
+                  notes: 'Take notes',
                   profile: 'My profile',
                 }[section]
               }
@@ -408,10 +413,10 @@ export default function ProviderPortal() {
               <p>
                 {selected.email} · {selected.phone}
               </p>
-              <p>View ratings and meeting notes in the Feedback tab.</p>
+              <p>View and update meeting notes in the Take notes tab.</p>
               {selected.notes && (
                 <p style={{ whiteSpace: 'pre-wrap' }}>
-                  <strong>Latest retailer feedback:</strong>
+                  <strong>Latest meeting notes:</strong>
                   <br />
                   {selected.notes}
                 </p>

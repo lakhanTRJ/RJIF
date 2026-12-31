@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
+import { useNavigate } from 'react-router-dom';
+import './provider-workspace.css';
 import OperationsScanner from '../components/OperationsScanner.jsx';
 import OperationsPhoto from '../components/OperationsPhoto.jsx';
 import './ProviderPortal.css';
@@ -35,6 +37,7 @@ export default function OperationsProviderPortal() {
     [station, setStation] = useState(''),
     [stations, setStations] = useState([]),
     [cancelling, setCancelling] = useState(null);
+  const navigate = useNavigate();
   const cancelDialog = useRef(null),
     feedbackDialog = useRef(null),
     pending = useRef(null),
@@ -52,12 +55,15 @@ export default function OperationsProviderPortal() {
         }
       })
       .catch((e) => {
-        if (active) setError(e.message);
+        if (active) {
+          if (e.status === 401) navigate('/provider/', { replace: true });
+          else setError(e.message);
+        }
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [navigate]);
   const reload = useCallback(async () => {
     if (base) setData(await api(`${base}/meetings?status=${status}&page=${page}`));
   }, [base, status, page]);
@@ -81,10 +87,12 @@ export default function OperationsProviderPortal() {
     };
   }, [base, status, page]);
   useEffect(() => {
+    if (!feedbackDialog.current) return;
     if (feedback && !feedbackDialog.current.open) feedbackDialog.current.showModal();
     if (!feedback && feedbackDialog.current.open) feedbackDialog.current.close();
   }, [feedback]);
   useEffect(() => {
+    if (!cancelDialog.current) return;
     if (cancelling) cancelDialog.current.showModal();
     else cancelDialog.current.close();
   }, [cancelling]);
@@ -140,15 +148,34 @@ export default function OperationsProviderPortal() {
           timeZone: current?.timezone || 'Asia/Kolkata',
         }).format(new Date(value))
       : '—';
+  if (!session)
+    return (
+      <main className="provider-portal provider-login provider-refresh">
+        <img
+          className="provider-login-logo"
+          src="/reference/2027/india-forum-pass-logo.png"
+          alt="India Forum"
+        />
+        <h1>Opening your workspace</h1>
+        {error ? (
+          <>
+            <p role="alert">{error}</p>
+            <a href="/provider/">Service provider login</a>
+          </>
+        ) : (
+          <p role="status">Checking your session...</p>
+        )}
+      </main>
+    );
   return (
-    <main className="provider-portal provider-dashboard ops-admin">
+    <main className="provider-portal provider-dashboard ops-admin provider-refresh">
       <aside className="provider-sidebar">
         <img
           src="/reference/2027/india-forum-pass-logo.png"
           alt="India Forum"
           style={{ width: '100%', background: 'white', padding: 8, boxSizing: 'border-box' }}
         />
-        <h2>Service provider</h2>
+        <h2>Your booth workspace</h2>
         <nav aria-label="Event operations">
           {['overview', 'scan', 'meetings', 'profile', 'representatives'].map((key) => (
             <button
@@ -160,7 +187,7 @@ export default function OperationsProviderPortal() {
                 setError('');
               }}
             >
-              {title(key)}
+              {key === 'meetings' ? 'Meetings & notes' : key === 'scan' ? 'Scan visitor' : title(key)}
             </button>
           ))}
           <a href="/provider/">Account &amp; password</a>
@@ -181,7 +208,13 @@ export default function OperationsProviderPortal() {
       <div className="provider-workspace">
         <header>
           <p className="eyebrow">Walk-in Buyer–Seller Meetings</p>
-          <h1>{title(section)}</h1>
+          <h1>
+            {section === 'overview'
+              ? 'Your booth at a glance'
+              : section === 'meetings'
+                ? 'Meetings & notes'
+                : title(section)}
+          </h1>
           <label>
             Event and booth
             <select
@@ -216,6 +249,9 @@ export default function OperationsProviderPortal() {
           <>
             {section === 'overview' && (
               <section className="provider-card">
+                <p className="provider-kicker">BOOTH {current.booth_code}</p>
+                <h2>Make every conversation count</h2>
+                <p>Scan a visitor, start a meeting and capture notes for your next follow-up.</p>
                 <div className="ops-stats">
                   {['in_progress', 'completed', 'cancelled'].map((s) => (
                     <article key={s}>
@@ -346,7 +382,7 @@ export default function OperationsProviderPortal() {
                   <table>
                     <thead>
                       <tr>
-                        {['Delegate', 'Company', 'Started', 'Duration', 'Rating', 'Actions'].map((t) => (
+                        {['Delegate', 'Company', 'Started', 'Duration', 'Notes', 'Actions'].map((t) => (
                           <th key={t}>{t}</th>
                         ))}
                       </tr>
@@ -354,16 +390,16 @@ export default function OperationsProviderPortal() {
                     <tbody>
                       {data.items.map((m) => (
                         <tr key={m.id}>
-                          <td>{m.full_name}</td>
-                          <td>{m.company}</td>
-                          <td>{time(m.started_at)}</td>
-                          <td>
+                          <td data-label="Delegate">{m.full_name}</td>
+                          <td data-label="Company">{m.company}</td>
+                          <td data-label="Started">{time(m.started_at)}</td>
+                          <td data-label="Duration">
                             {m.duration_seconds === null
                               ? 'In progress'
                               : `${Math.round(m.duration_seconds / 60)} min`}
                           </td>
-                          <td>{m.rating ? `${m.rating}/5` : '—'}</td>
-                          <td>
+                          <td data-label="Notes">{m.notes?.trim() ? 'Notes saved' : 'No notes yet'}</td>
+                          <td data-label="Actions">
                             {m.status === 'in_progress' ? (
                               <>
                                 <button
@@ -395,7 +431,7 @@ export default function OperationsProviderPortal() {
                               </>
                             ) : (
                               <button className="button small secondary" onClick={() => setFeedback(m)}>
-                                View / feedback
+                                Take notes
                               </button>
                             )}
                           </td>
@@ -476,7 +512,10 @@ export default function OperationsProviderPortal() {
       <dialog
         ref={feedbackDialog}
         className="awards-editor-dialog"
-        aria-label="Meeting outcome and feedback"
+        aria-label="Take notes"
+        onCancel={(e) => {
+          if (busy) e.preventDefault();
+        }}
         onClose={() => setFeedback(null)}
       >
         {feedback && (
@@ -485,14 +524,12 @@ export default function OperationsProviderPortal() {
             onSubmit={async (e) => {
               e.preventDefault();
               const values = Object.fromEntries(new FormData(e.currentTarget));
-              values.rating = values.rating ? Number(values.rating) : null;
-              values.outcome = values.outcome || null;
               setBusy(true);
               setError('');
               try {
                 await action('complete', { meeting_id: feedback.id, feedback: values });
                 setFeedback(null);
-                setNotice('Meeting feedback saved.');
+                setNotice('Meeting notes saved.');
                 await reload();
               } catch (err) {
                 setError(err.message);
@@ -501,41 +538,25 @@ export default function OperationsProviderPortal() {
               }
             }}
           >
-            <h2>{feedback.full_name}</h2>
+            <p className="provider-kicker">MEETING NOTES</p>
+            <h2>Take notes</h2>
+            <p>
+              {feedback.full_name} / {feedback.company}
+            </p>
             <fieldset disabled={busy}>
+              <p>Capture requirements and next steps. Notes are visible to your company and the organiser.</p>
               <label>
-                Outcome
-                <select name="outcome" defaultValue={feedback.outcome || ''}>
-                  <option value="">Choose outcome</option>
-                  {(current?.outcomes || session?.outcomes || []).map((o) => (
-                    <option key={o}>{o}</option>
-                  ))}
-                </select>
+                Meeting notes
+                <textarea
+                  name="notes"
+                  required
+                  maxLength={4000}
+                  rows={6}
+                  defaultValue={feedback.notes || ''}
+                  placeholder="What did you discuss? What needs a follow-up?"
+                />
               </label>
-              <label>
-                Rating
-                <select name="rating" defaultValue={feedback.rating || ''}>
-                  <option value="">Not rated</option>
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <option key={n} value={n}>
-                      {n} / 5
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {['interest_level', 'products_discussed', 'notes', 'follow_up', 'follow_up_contact'].map(
-                (k) => (
-                  <label key={k}>
-                    {title(k)}
-                    <textarea
-                      name={k}
-                      defaultValue={feedback[k] || ''}
-                      maxLength={k === 'interest_level' ? 50 : k === 'follow_up_contact' ? 500 : 4000}
-                    />
-                  </label>
-                ),
-              )}
-              <button className="button small">Save feedback</button>
+              <button className="button small">Save notes</button>
               <button type="button" className="button small secondary" onClick={() => setFeedback(null)}>
                 Close
               </button>

@@ -165,12 +165,18 @@ providerRouter.post(
   }),
 );
 providerRouter.put(
-  '/meetings/:id/feedback',
+  ['/meetings/:id/notes', '/meetings/:id/feedback'],
   requireCsrf,
   wrap(async (req, res) => {
     const db = await pool.getConnection();
     try {
-      await saveMeetingFeedback(db, req.provider, req.params.id, req.body.feedback, req.body.rating);
+      await saveMeetingFeedback(
+        db,
+        req.provider,
+        req.params.id,
+        req.body.notes ?? req.body.feedback,
+        req.body.rating,
+      );
       res.json({ ok: true });
     } finally {
       db.release();
