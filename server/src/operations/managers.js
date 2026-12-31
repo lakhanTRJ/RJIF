@@ -1,3 +1,4 @@
+import { assignmentCandidates } from './assignmentCandidates.js';
 import { createAccountGrant, queueNotification } from './notifications.js';
 import { json } from './transactions.js';
 import bcrypt from 'bcryptjs';
@@ -24,6 +25,12 @@ const positiveId = (value) => {
   return id;
 };
 export function mountManagers(router) {
+  router.get(
+    '/admin/editions/:eventId/assignment-candidates',
+    wrap(async (req, res) => {
+      res.json(await assignmentCandidates(positiveId(req.params.eventId), req.query));
+    }),
+  );
   router.get(
     '/rm/editions',
     wrap(async (req, res) =>
@@ -183,6 +190,22 @@ export function mountManagers(router) {
       const ids = [...new Set(req.body.participant_ids.map(positiveId))].sort((a, b) => a - b),
         reason = String(req.body.reason || '').trim();
       if (!reason || reason.length > 1000) fail(422, 'Enter an assignment reason within 1000 characters.');
+      let expected = null;
+      if (req.body.expected_assignments !== undefined) {
+        const snapshots = req.body.expected_assignments;
+        if (!Array.isArray(snapshots) || snapshots.length !== ids.length)
+          fail(422, 'Reload the delegate selection before assigning.');
+        expected = new Map(
+          snapshots.map((row) => [
+            positiveId(row?.participant_id),
+            row.manager_user_id === null ? null : positiveId(row.manager_user_id),
+          ]),
+        );
+        if (expected.size !== ids.length || ids.some((id) => !expected.has(id)))
+          fail(422, 'Reload the delegate selection before assigning.');
+      }
+      let changedCount = 0;
+
       await withOperationsConnection(async (db) => {
         await db.beginTransaction();
         try {
@@ -204,8 +227,14 @@ export function mountManagers(router) {
           );
           if (delegates.length !== ids.length)
             fail(422, 'Every delegate must belong to the selected edition.');
+          if (
+            expected &&
+            delegates.some((row) => Number(row.manager_user_id || 0) !== Number(expected.get(row.id) || 0))
+          )
+            fail(409, 'Some delegate assignments changed. Refresh the list and select the delegates again.');
           for (const row of delegates) {
             if (Number(row.manager_user_id || 0) === Number(managerId || 0)) continue;
+            changedCount++;
             await db.execute('DELETE FROM ops_rm_assignments WHERE participant_id=?', [row.id]);
             if (managerId)
               await db.execute(
@@ -227,7 +256,7 @@ export function mountManagers(router) {
               JSON.stringify({ participant_ids: ids, manager_user_id: managerId }),
             ],
           );
-          if (managerId) {
+          if (managerId && changedCount) {
             const [[manager]] = await db.execute('SELECT email FROM admin_users WHERE id=?', [managerId]);
             await queueNotification(db, eventId, 'assignment', 'email', manager.email, {
               name: 'Relationship manager',
@@ -241,7 +270,7 @@ export function mountManagers(router) {
           throw e;
         }
       });
-      res.json({ ok: true, count: ids.length });
+      res.json({ ok: true, count: ids.length, changed: changedCount });
     }),
   );
 }

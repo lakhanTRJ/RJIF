@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import OperationsDelegateAssignments from './OperationsDelegateAssignments.jsx';
 import { api } from '../../api.js';
 export default function OperationsManagers({ edition }) {
   const [rows, setRows] = useState([]),
+    [assigning, setAssigning] = useState(null),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
     [selected, setSelected] = useState(null),
@@ -33,6 +35,9 @@ export default function OperationsManagers({ edition }) {
     <section>
       <div className="ops-toolbar">
         <h3>Relationship managers</h3>
+        <button className="button small secondary" onClick={() => setAssigning({ managerId: '' })}>
+          Assign delegates
+        </button>
         <button className="button small" onClick={() => edit(null)}>
           Add manager
         </button>
@@ -55,13 +60,23 @@ export default function OperationsManagers({ edition }) {
           <tbody>
             {rows.map((row) => (
               <tr key={row.id}>
-                <td>{row.email}</td>
+                <td>
+                  {row.profile?.full_name || row.email}
+                  <br />
+                  <small>{row.email}</small>
+                </td>
                 <td>{!row.account_active ? 'Activation pending' : row.is_active ? 'Active' : 'Inactive'}</td>
                 <td>{row.can_edit_delegates ? 'Allowed' : 'View only'}</td>
                 <td>{row.assigned_count}</td>
                 <td>
                   <button className="button small secondary" onClick={() => edit(row)}>
                     Edit
+                  </button>
+                  <button
+                    className="button small secondary"
+                    onClick={() => setAssigning({ managerId: String(row.id) })}
+                  >
+                    Assign delegates
                   </button>
                   <button
                     className="button small secondary"
@@ -85,64 +100,15 @@ export default function OperationsManagers({ edition }) {
           </tbody>
         </table>
       </div>
-      <h3>Assign or reassign delegates</h3>
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const form = e.currentTarget,
-            data = new FormData(form);
-          setBusy(true);
-          setError('');
-          try {
-            const participant_ids = String(data.get('participant_ids'))
-              .split(/[,\s]+/)
-              .filter(Boolean)
-              .map(Number);
-            await api(`${base}/assignments`, {
-              method: 'POST',
-              body: JSON.stringify({
-                participant_ids,
-                manager_user_id: data.get('manager_user_id') ? Number(data.get('manager_user_id')) : null,
-                reason: data.get('reason'),
-              }),
-            });
-            form.reset();
-            await reload();
-            setNotice('Delegate assignments updated.');
-          } catch (err) {
-            setError(err.message);
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        <fieldset disabled={busy}>
-          <div className="ops-fields">
-            <label>
-              Delegate IDs
-              <input name="participant_ids" placeholder="IDs shown in Delegate directory" required />
-            </label>
-            <label>
-              Assign to
-              <select name="manager_user_id">
-                <option value="">Unassign</option>
-                {rows
-                  .filter((r) => r.is_active && r.account_active)
-                  .map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.email}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <label>
-              Reason
-              <input name="reason" required maxLength={1000} />
-            </label>
-          </div>
-          <button className="button small">Save assignments</button>
-        </fieldset>
-      </form>
+      {assigning && (
+        <OperationsDelegateAssignments
+          edition={edition}
+          managers={rows}
+          initialManagerId={assigning.managerId}
+          onClose={() => setAssigning(null)}
+          onSaved={reload}
+        />
+      )}
       <dialog ref={dialog} className="awards-editor-dialog" aria-label="Relationship manager account">
         {selected && (
           <form

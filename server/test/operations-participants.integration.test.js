@@ -126,6 +126,40 @@ test(
         });
         assert.equal(result.status, 201, JSON.stringify(result.body));
       }
+      // RM allocation picker searches human details and scopes the edition.
+      const candidates = await admin.get(`${url}/assignment-candidates`).query({ q: 'Actual delegate' });
+      assert.equal(candidates.status, 200, JSON.stringify(candidates.body));
+      assert.deepEqual(
+        candidates.body.items.map((row) => row.id),
+        [id],
+      );
+      assert.equal(candidates.body.items[0].manager_user_id, null);
+      assert.equal(
+        (await admin.get(`${url}/assignment-candidates`).query({ q: 'Test company' })).body.total,
+        1,
+      );
+      assert.equal(
+        (await admin.get(`${url}/assignment-candidates`).query({ q: '9876543210' })).body.total,
+        1,
+      );
+      assert.equal(
+        (await admin.get(`${url}/assignment-candidates`).query({ q: 'test@example.invalid' })).body.total,
+        1,
+      );
+      assert.equal((await admin.get(`${url}/assignment-candidates`).query({ q: '%' })).body.total, 0);
+      assert.equal(
+        (await admin.get(`${url}/assignment-candidates`).query({ manager: 'invalid' })).status,
+        422,
+      );
+      assert.equal((await rm.get(`${url}/assignment-candidates`)).status, 403);
+      assert.equal(
+        (await admin.get(`/api/ops/admin/editions/${events[1]}/assignment-candidates`)).body.total,
+        0,
+      );
+      const selection = await admin
+        .get(`${url}/assignment-candidates`)
+        .query({ q: 'Actual delegate', selection: 'all' });
+      assert.deepEqual(selection.body.items, [{ id, manager_user_id: null }]);
       assert.equal((await rm.get(`/api/ops/rm/participants/${id}`)).status, 404);
       assert.equal(
         (
@@ -137,6 +171,29 @@ test(
         ).status,
         200,
       );
+      const assigned = await admin.get(`${url}/assignment-candidates`).query({ manager: users[1] });
+      assert.equal(assigned.body.total, 1);
+      assert.equal(assigned.body.items[0].manager_name, 'Test RM');
+      assert.equal(
+        (await admin.get(`${url}/assignment-candidates`).query({ q: 'Actual delegate' })).body.total,
+        0,
+      );
+      // A stale browser must not overwrite another administrator's assignment.
+      const stale = await write(admin, `${url}/assignments`, {
+        participant_ids: [id],
+        manager_user_id: users[2],
+        reason: 'Stale selection',
+        expected_assignments: [{ participant_id: id, manager_user_id: null }],
+      });
+      assert.equal(stale.status, 409, JSON.stringify(stale.body));
+      const unchanged = await write(admin, `${url}/assignments`, {
+        participant_ids: [id],
+        manager_user_id: users[1],
+        reason: 'Same selection',
+        expected_assignments: [{ participant_id: id, manager_user_id: users[1] }],
+      });
+      assert.equal(unchanged.status, 200, JSON.stringify(unchanged.body));
+      assert.equal(unchanged.body.changed, 0);
       assert.equal((await rm.get(`/api/ops/rm/participants/${id}`)).status, 200);
       assert.equal((await other.get(`/api/ops/rm/participants/${id}`)).status, 404);
       assert.equal((await rm.get(`/api/ops/rm/editions/${events[0]}/participants`)).body.total, 1);
